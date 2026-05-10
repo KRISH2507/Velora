@@ -1,0 +1,137 @@
+import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
+
+const prisma = new PrismaClient();
+
+async function main() {
+  console.log("Seeding Database...");
+  
+  // Clear existing data
+  await prisma.reservation.deleteMany();
+  await prisma.serviceEvent.deleteMany();
+  await prisma.table.deleteMany();
+  await prisma.managerInvite.deleteMany();
+  await prisma.user.deleteMany();
+
+  // Create default users
+  console.log("Creating default users...");
+  
+  const ownerPassword = await bcrypt.hash("owner123", 10);
+  const managerPassword = await bcrypt.hash("manager123", 10);
+
+  await prisma.user.create({
+    data: {
+      name: "Velora Owner",
+      email: "owner@velora.com",
+      password: ownerPassword,
+      role: "OWNER"
+    }
+  });
+
+  await prisma.user.create({
+    data: {
+      name: "Velora Manager",
+      email: "manager@velora.com",
+      password: managerPassword,
+      role: "MANAGER"
+    }
+  });
+
+  console.log("✓ Default users created");
+  console.log("  Owner: owner@velora.com / owner123");
+  console.log("  Manager: manager@velora.com / manager123");
+
+  const tablesData = [
+    // Main Floor
+    { id: "T1", tableNumber: 1, capacity: 2, status: "AVAILABLE", zone: "Main", posX: 150, posY: 100 },
+    { id: "T2", tableNumber: 2, capacity: 4, status: "SEATED", zone: "Main", posX: 300, posY: 100 },
+    { id: "T3", tableNumber: 3, capacity: 2, status: "RESERVED", zone: "Main", posX: 450, posY: 100 },
+    { id: "T4", tableNumber: 4, capacity: 4, status: "AVAILABLE", zone: "Main", posX: 150, posY: 200 },
+    { id: "T5", tableNumber: 5, capacity: 6, status: "DINING", zone: "Main", posX: 300, posY: 200 },
+    { id: "T6", tableNumber: 6, capacity: 2, status: "CLEANING", zone: "Main", posX: 450, posY: 200 },
+    { id: "T7", tableNumber: 7, capacity: 4, status: "AVAILABLE", zone: "Main", posX: 150, posY: 300 },
+    { id: "T8", tableNumber: 8, capacity: 8, status: "DELAYED_SERVICE", zone: "Main", posX: 300, posY: 300 },
+    { id: "T9", tableNumber: 9, capacity: 4, status: "AVAILABLE", zone: "Main", posX: 450, posY: 300 },
+
+    // Window Zone
+    { id: "W1", tableNumber: 10, capacity: 2, status: "RESERVED", zone: "Window", posX: 650, posY: 100 },
+    { id: "W2", tableNumber: 11, capacity: 2, status: "SEATED", zone: "Window", posX: 650, posY: 200 },
+    { id: "W3", tableNumber: 12, capacity: 4, status: "AVAILABLE", zone: "Window", posX: 650, posY: 300 },
+    { id: "W4", tableNumber: 13, capacity: 4, status: "AVAILABLE", zone: "Window", posX: 650, posY: 400 },
+    { id: "W5", tableNumber: 14, capacity: 2, status: "CLEANING", zone: "Window", posX: 650, posY: 500 },
+
+    // VIP Lounge
+    { id: "V1", tableNumber: 20, capacity: 6, status: "RESERVED", zone: "VIP", posX: 200, posY: 500 },
+    { id: "V2", tableNumber: 21, capacity: 4, status: "DINING", zone: "VIP", posX: 350, posY: 500 },
+    { id: "V3", tableNumber: 22, capacity: 8, status: "AVAILABLE", zone: "VIP", posX: 500, posY: 500 },
+
+    // Terrace
+    { id: "TR1", tableNumber: 30, capacity: 4, status: "AVAILABLE", zone: "Terrace", posX: 150, posY: 650 },
+    { id: "TR2", tableNumber: 31, capacity: 2, status: "SEATED", zone: "Terrace", posX: 300, posY: 650 },
+    { id: "TR3", tableNumber: 32, capacity: 6, status: "RESERVED", zone: "Terrace", posX: 450, posY: 650 },
+    { id: "TR4", tableNumber: 33, capacity: 4, status: "CLEANING", zone: "Terrace", posX: 600, posY: 650 },
+
+    // Private Dining
+    { id: "P1", tableNumber: 40, capacity: 12, status: "RESERVED", zone: "Private", posX: 800, posY: 150 },
+    { id: "P2", tableNumber: 41, capacity: 10, status: "AVAILABLE", zone: "Private", posX: 800, posY: 350 },
+  ];
+
+  await prisma.table.createMany({
+    data: tablesData.map(t => ({
+        ...t,
+        status: t.status as any,
+    }))
+  });
+
+  const today = new Date();
+  
+  await prisma.reservation.createMany({
+    data: [
+      {
+        guest_name: "Bruce Wayne",
+        guest_count: 2,
+        reservation_time: new Date(today.setHours(19, 0, 0, 0)),
+        table_id: "W1",
+        status: "CONFIRMED",
+        special_request: "Anniversary dinner, window seat if possible",
+        vip: true
+      },
+      {
+        guest_name: "Tony Stark",
+        guest_count: 4,
+        reservation_time: new Date(today.setHours(20, 30, 0, 0)),
+        table_id: "V1",
+        status: "PENDING",
+        special_request: "Tasting menu requested",
+        vip: true
+      },
+      {
+        guest_name: "Diana Prince",
+        guest_count: 1,
+        reservation_time: new Date(today.setHours(18, 0, 0, 0)),
+        table_id: "T2",
+        status: "SEATED",
+        vip: false
+      }
+    ]
+  });
+
+  console.log("\n✅ Seeding Complete!");
+  console.log("\n📧 Login Credentials:");
+  console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+  console.log("OWNER:");
+  console.log("  Email: owner@velora.com");
+  console.log("  Password: owner123");
+  console.log("\nMANAGER:");
+  console.log("  Email: manager@velora.com");
+  console.log("  Password: manager123");
+  console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n");
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  SEATED
+  COMPLETED
+  CANCELLED
+}
+
+enum TableStatus {
+  AVAILABLE
+  RESERVED
+  SEATED
+  ORDERING
+  DINING
+  DESSERT
+  COMPLETED
+  CLEANING
+  DELAYED_SERVICE
+}
+
+enum ServiceEventType {
+  STATUS_CHANGE
+  ALERT
+  TIMING_INSIGHT
+  VIP_ARRIVAL
+}
+
+enum Role {
+  OWNER
+  MANAGER
+}
+
+model Table {
+  id           String         @id @default(uuid())
+  tableNumber  Int
+  capacity     Int
+  status       TableStatus    @default(AVAILABLE)
+  zone         String
+  posX         Float
+  posY         Float
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  Reservation  Reservation[]
+  ServiceEvent ServiceEvent[]
+
+  @@map("tables")
+}
+
+model Reservation {
+  id               String            @id @default(uuid())
+  guest_name       String
+  guest_count      Int
+  reservation_time DateTime
+  table_id         String
+  table            Table?            @relation(fields: [table_id], references: [id])
+  status           ReservationStatus @default(PENDING)
+  special_request  String?
+  vip              Boolean           @default(false)
+  created_at       DateTime          @default(now())
+  updated_at       DateTime          @updatedAt
+  ServiceEvent     ServiceEvent[]
+
+  @@map("reservations")
+}
+
+model ServiceEvent {
+  id             String           @id @default(uuid())
+  table_id       String
+  table          Table            @relation(fields: [table_id], references: [id])
+  reservation_id String?
+  reservation    Reservation?     @relation(fields: [reservation_id], references: [id])
+  type           ServiceEventType
+  message        String
+  created_at     DateTime         @default(now())
+
+  @@map("service_events")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model ManagerInvite {
+  id         String   @id @default(uuid())
+  email      String
+  inviteCode String   @unique
+  isUsed     Boolean  @default(false)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@map("manager_invites")
+}
