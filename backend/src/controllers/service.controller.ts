@@ -9,9 +9,8 @@ export const getLiveService = asyncHandler(async (req: Request, res: Response) =
 });
 
 export const updateTableStatus = asyncHandler(async (req: Request, res: Response) => {
-  const { id } = req.params;
   const { status } = req.body;
-  const table = await serviceService.updateTableDiningStatus(id, status);
+  const table = await serviceService.updateTableDiningStatus(req.params.id as string, status);
   res.status(200).json(new ApiResponse(200, table, 'Table status updated successfully'));
 });
 

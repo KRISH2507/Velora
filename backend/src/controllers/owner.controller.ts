@@ -4,6 +4,8 @@ import { asyncHandler } from '../utils/asyncHandler';
 import { ApiResponse } from '../utils/apiResponse';
 import { AuthRequest } from '../middleware/auth';
 import crypto from 'crypto';
+import * as ownerAnalytics from '../services/owner-analytics.service';
+import * as staffService from '../services/staff.service';
 
 export const createManagerInvite = asyncHandler(async (req: AuthRequest, res: Response) => {
   const { email, expiresInDays = 7 } = req.body;
@@ -35,4 +37,66 @@ export const getManagerInvites = asyncHandler(async (req: AuthRequest, res: Resp
   });
 
   res.status(200).json(new ApiResponse(200, invites, 'Invites retrieved successfully'));
+});
+
+export const revokeManagerInvite = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const id = req.params.id as string;
+  const invite = await prisma.managerInvite.findUnique({ where: { id } });
+  if (!invite) {
+    return res.status(404).json(new ApiResponse(404, null, 'Invite not found'));
+  }
+  if (invite.isUsed) {
+    return res.status(400).json(new ApiResponse(400, null, 'Cannot revoke a used invite'));
+  }
+  await prisma.managerInvite.delete({ where: { id } });
+  res.status(200).json(new ApiResponse(200, null, 'Invite revoked'));
+});
+
+export const getManagers = asyncHandler(async (_req: AuthRequest, res: Response) => {
+  const managers = await prisma.user.findMany({
+    where: { role: 'MANAGER' },
+    select: { id: true, name: true, email: true, createdAt: true },
+    orderBy: { createdAt: 'desc' },
+  });
+  res.status(200).json(new ApiResponse(200, managers, 'Managers retrieved'));
+});
+
+export const getOverview = asyncHandler(async (_req: AuthRequest, res: Response) => {
+  const data = await ownerAnalytics.getOwnerOverview();
+  res.status(200).json(new ApiResponse(200, data, 'Overview retrieved'));
+});
+
+export const getSatisfaction = asyncHandler(async (_req: AuthRequest, res: Response) => {
+  const data = await ownerAnalytics.getOwnerSatisfaction();
+  res.status(200).json(new ApiResponse(200, data, 'Satisfaction data retrieved'));
+});
+
+export const getSatisfactionInsight = asyncHandler(async (_req: AuthRequest, res: Response) => {
+  try {
+    const data = await ownerAnalytics.getGroundedInsight();
+    res.status(200).json(new ApiResponse(200, data, 'Insight retrieved'));
+  } catch {
+    res.status(200).json(
+      new ApiResponse(
+        200,
+        {
+          summary: 'Insight unavailable — unable to generate summary at this time.',
+          basedOnReviewCount: 0,
+          generatedAt: new Date().toISOString(),
+        },
+        'Insight fallback'
+      )
+    );
+  }
+});
+
+export const getAnalytics = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const range = (req.query.range as string) || '1M';
+  const data = await ownerAnalytics.getOwnerAnalytics(range);
+  res.status(200).json(new ApiResponse(200, data, 'Analytics retrieved'));
+});
+
+export const getOwnerStaff = asyncHandler(async (_req: AuthRequest, res: Response) => {
+  const data = await staffService.getStaffLaborSummary();
+  res.status(200).json(new ApiResponse(200, data, 'Staff labor data retrieved'));
 });

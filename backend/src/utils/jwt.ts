@@ -1,8 +1,11 @@
-import jwt from 'jsonwebtoken';
+import jwt, { SignOptions } from 'jsonwebtoken';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-luxury-key';
 
-export const generateToken = (payload: object, expiresIn: string | number = '1d') => {
+export const generateToken = (
+  payload: object,
+  expiresIn: SignOptions['expiresIn'] = '1d'
+) => {
   return jwt.sign(payload, JWT_SECRET, { expiresIn });
 };
 

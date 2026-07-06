@@ -38,3 +38,10 @@ export const requireManager = (req: AuthRequest, res: Response, next: NextFuncti
   }
   next();
 };
+
+export const requireCustomer = (req: AuthRequest, res: Response, next: NextFunction) => {
+  if (req.user?.role !== 'CUSTOMER') {
+    return res.status(403).json(new ApiResponse(403, null, 'Forbidden - Customer access required'));
+  }
+  next();
+};

@@ -6,8 +6,11 @@ import {
   updateTable,
   deleteTable
 } from '../controllers/table.controller';
+import { requireAuth, requireManager } from '../middleware/auth';
 
 const router = Router();
+
+router.use(requireAuth, requireManager);
 
 router.route('/')
   .get(getAllTables)

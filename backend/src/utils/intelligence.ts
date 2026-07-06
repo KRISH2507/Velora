@@ -13,9 +13,24 @@ export const getOccupancyIntelligence = async () => {
   });
 
   const vipCount = todaysReservations.filter(r => r.vip).length;
+
+  const hourCounts: Record<number, number> = {};
+  for (const r of todaysReservations) {
+    const h = new Date(r.reservation_time).getHours();
+    hourCounts[h] = (hourCounts[h] || 0) + 1;
+  }
+  let peakHour = '19:00';
+  let max = 0;
+  for (const [h, count] of Object.entries(hourCounts)) {
+    if (count > max) {
+      max = count;
+      peakHour = `${String(h).padStart(2, '0')}:00`;
+    }
+  }
+
   return {
     totalBookings: todaysReservations.length,
     vipExpected: vipCount,
-    peakHour: "19:00" // Mocked computed peak
+    peakHour,
   };
 };

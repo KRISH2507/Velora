@@ -37,6 +37,24 @@ enum ServiceEventType {
 enum Role {
   OWNER
   MANAGER
+  CUSTOMER
+}
+
+enum StaffRole {
+  SERVER
+  SOMMELIER
+  HOST
+  RUNNER
+  CHEF
+  MANAGER
+}
+
+enum ShiftStatus {
+  SCHEDULED
+  ON_SHIFT
+  COMPLETED
+  ABSENT
+  LATE
 }
 
 model Table {
@@ -65,9 +83,12 @@ model Reservation {
   status           ReservationStatus @default(PENDING)
   special_request  String?
   vip              Boolean           @default(false)
+  customerId       String?
+  customer         User?             @relation(fields: [customerId], references: [id])
   created_at       DateTime          @default(now())
   updated_at       DateTime          @updatedAt
   ServiceEvent     ServiceEvent[]
+  Review           Review[]
 
   @@map("reservations")
 }
@@ -86,13 +107,15 @@ model ServiceEvent {
 }
 
 model User {
-  id        String   @id @default(uuid())
-  name      String
-  email     String   @unique
-  password  String
-  role      Role
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id            String        @id @default(uuid())
+  name          String
+  email         String        @unique
+  password      String
+  role          Role
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  Reservation   Reservation[]
+  Review        Review[]
 
   @@map("users")
 }
@@ -106,4 +129,60 @@ model ManagerInvite {
   createdAt  DateTime @default(now())
 
   @@map("manager_invites")
+}
+
+model Review {
+  id                  String   @id @default(uuid())
+  guest_name          String
+  rating              Int
+  comment             String
+  platform            String
+  category            String?
+  responded           Boolean  @default(false)
+  sentiment           String?
+  sentimentConfidence Float?
+  sentimentTheme      String?
+  customerId          String?
+  customer            User?    @relation(fields: [customerId], references: [id])
+  reservationId       String?
+  reservation         Reservation? @relation(fields: [reservationId], references: [id])
+  created_at          DateTime @default(now())
+
+  @@map("reviews")
+}
+
+model DailyRevenue {
+  id      String   @id @default(uuid())
+  date    DateTime @unique
+  revenue Float
+  covers  Int
+
+  @@map("daily_revenue")
+}
+
+model Staff {
+  id         String    @id @default(uuid())
+  name       String
+  role       StaffRole
+  section    String?
+  hourlyRate Float     @default(25)
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  Shift      Shift[]
+
+  @@map("staff")
+}
+
+model Shift {
+  id         String      @id @default(uuid())
+  staff_id   String
+  staff      Staff       @relation(fields: [staff_id], references: [id], onDelete: Cascade)
+  start_time DateTime
+  end_time   DateTime
+  status     ShiftStatus @default(SCHEDULED)
+  section    String?
+  created_at DateTime    @default(now())
+
+  @@map("shifts")
 }

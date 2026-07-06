@@ -7,6 +7,10 @@ async function main() {
   console.log("Seeding Database...");
   
   // Clear existing data
+  await prisma.shift.deleteMany();
+  await prisma.staff.deleteMany();
+  await prisma.review.deleteMany();
+  await prisma.dailyRevenue.deleteMany();
   await prisma.reservation.deleteMany();
   await prisma.serviceEvent.deleteMany();
   await prisma.table.deleteMany();
@@ -114,6 +118,105 @@ async function main() {
         vip: false
       }
     ]
+  });
+
+  // Reviews
+  await prisma.review.createMany({
+    data: [
+      {
+        guest_name: "Eleanor Vance",
+        rating: 5,
+        comment: "Impeccable service and an unforgettable culinary experience. The sommelier recommendations were spot on.",
+        platform: "OpenTable",
+        category: "Food Quality",
+        responded: true,
+        created_at: new Date(Date.now() - 2 * 86400000),
+      },
+      {
+        guest_name: "Marcus Thorne",
+        rating: 4,
+        comment: "Beautiful ambiance. The main courses were divine, though dessert wait was longer than expected on a busy night.",
+        platform: "Google",
+        category: "Service Speed",
+        responded: false,
+        created_at: new Date(Date.now() - 5 * 86400000),
+      },
+      {
+        guest_name: "Sophia Laurent",
+        rating: 5,
+        comment: "A masterclass in modern dining. Every detail from the lighting to the plating is meticulously curated.",
+        platform: "Yelp",
+        category: "Ambiance",
+        responded: true,
+        created_at: new Date(Date.now() - 8 * 86400000),
+      },
+      {
+        guest_name: "James Okonkwo",
+        rating: 3,
+        comment: "Food excellent but we waited twenty minutes between courses during peak hour.",
+        platform: "Google",
+        category: "Service Speed",
+        responded: false,
+        created_at: new Date(Date.now() - 12 * 86400000),
+      },
+    ],
+  });
+
+  // Daily revenue (last 14 days)
+  const revenueData = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    d.setHours(0, 0, 0, 0);
+    const covers = 40 + Math.floor(Math.random() * 35);
+    revenueData.push({
+      date: d,
+      revenue: covers * 185,
+      covers,
+    });
+  }
+  await prisma.dailyRevenue.createMany({ data: revenueData });
+
+  // Staff & shifts
+  const elena = await prisma.staff.create({
+    data: { name: "Elena R.", role: "SOMMELIER", section: "All", hourlyRate: 32 },
+  });
+  const marcus = await prisma.staff.create({
+    data: { name: "Marcus T.", role: "SERVER", section: "Main", hourlyRate: 22 },
+  });
+  const sarah = await prisma.staff.create({
+    data: { name: "Sarah J.", role: "SERVER", section: "VIP / Window", hourlyRate: 24 },
+  });
+  const david = await prisma.staff.create({
+    data: { name: "David K.", role: "RUNNER", section: "Terrace", hourlyRate: 20 },
+  });
+
+  const shiftStart = new Date();
+  shiftStart.setHours(17, 0, 0, 0);
+  const shiftEnd = new Date();
+  shiftEnd.setHours(23, 0, 0, 0);
+
+  await prisma.shift.createMany({
+    data: [
+      { staff_id: elena.id, start_time: shiftStart, end_time: shiftEnd, status: "ON_SHIFT", section: "All" },
+      { staff_id: marcus.id, start_time: shiftStart, end_time: shiftEnd, status: "ON_SHIFT", section: "Main" },
+      { staff_id: sarah.id, start_time: shiftStart, end_time: shiftEnd, status: "LATE", section: "VIP" },
+      { staff_id: david.id, start_time: shiftStart, end_time: shiftEnd, status: "SCHEDULED", section: "Terrace" },
+    ],
+  });
+
+  // Historical reservations for repeat guest analytics
+  const past = new Date();
+  past.setDate(past.getDate() - 14);
+  await prisma.reservation.create({
+    data: {
+      guest_name: "Bruce Wayne",
+      guest_count: 2,
+      reservation_time: past,
+      table_id: "V2",
+      status: "COMPLETED",
+      vip: true,
+    },
   });
 
   console.log("\n✅ Seeding Complete!");
