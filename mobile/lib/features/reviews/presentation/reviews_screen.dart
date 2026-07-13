@@ -615,28 +615,32 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.mb4),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.p6,
-              vertical: AppSpacing.p3,
-            ),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColors.gold, Color(0xFFB8924F)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+          InkWell(
+            onTap: () => Navigator.pushNamed(context, '/reviews/submit'),
+            borderRadius: BorderRadius.circular(AppRadius.roundedXl),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.p6,
+                vertical: AppSpacing.p3,
               ),
-              borderRadius: BorderRadius.circular(AppRadius.roundedXl),
-            ),
-            child: Text(
-              'WRITE A REVIEW',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppFonts.mono,
-                color: AppColors.bg,
-                fontSize: AppFonts.text12px,
-                letterSpacing: AppFonts.trackingWideLabel,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppColors.gold, Color(0xFFB8924F)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(AppRadius.roundedXl),
+              ),
+              child: Text(
+                'WRITE A REVIEW',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: AppFonts.mono,
+                  color: AppColors.bg,
+                  fontSize: AppFonts.text12px,
+                  letterSpacing: AppFonts.trackingWideLabel,
+                ),
               ),
             ),
           ),

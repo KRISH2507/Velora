@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_card.dart';
 
@@ -24,6 +25,8 @@ class _LocationsScreenState extends State<LocationsScreen> {
       'reviews': 312,
       'tags': ['Flagship', 'Private Dining', 'Bar'],
       'chef': 'Aurélien Voss',
+      'lat': 51.5094,
+      'lng': -0.1490,
     },
     {
       'id': 2,
@@ -36,6 +39,8 @@ class _LocationsScreenState extends State<LocationsScreen> {
       'reviews': 201,
       'tags': ['Terrace', 'Tasting Menu'],
       'chef': 'Sophie Laurent',
+      'lat': 51.4933,
+      'lng': -0.1568,
     },
     {
       'id': 3,
@@ -48,18 +53,8 @@ class _LocationsScreenState extends State<LocationsScreen> {
       'reviews': 158,
       'tags': ['Lunch Menu', 'Wine Bar'],
       'chef': 'Thomas Reid',
-    },
-    {
-      'id': 4,
-      'name': 'Velora Shoreditch',
-      'address': '45 Curtain Road, London EC2A 3PT',
-      'distance': '4.2 mi',
-      'status': 'Closed',
-      'closes': 'Opens 18:00',
-      'rating': 4.6,
-      'reviews': 94,
-      'tags': ['Modern Menu', 'Cocktail Bar'],
-      'chef': 'Priya Nair',
+      'lat': 51.5133,
+      'lng': -0.0859,
     },
   ];
 
@@ -67,7 +62,6 @@ class _LocationsScreenState extends State<LocationsScreen> {
     {'id': 1, 'x': 0.35, 'y': 0.48},
     {'id': 2, 'x': 0.55, 'y': 0.62},
     {'id': 3, 'x': 0.72, 'y': 0.38},
-    {'id': 4, 'x': 0.82, 'y': 0.58},
   ];
 
   @override
@@ -123,7 +117,7 @@ class _LocationsScreenState extends State<LocationsScreen> {
         ),
         const SizedBox(height: AppSpacing.mt1),
         Text(
-          'Near Mayfair, London · 4 venues within 5 miles',
+          'Near Mayfair, London · 3 venues within 5 miles',
           style: TextStyle(
             fontFamily: AppFonts.sans,
             color: AppColors.dim,
@@ -497,8 +491,8 @@ class _LocationsScreenState extends State<LocationsScreen> {
     return Column(
       children: locations.map((location) {
         final isSelected = location['id'] == selectedLocationId;
-        return InkWell(
-          onTap: () => setState(() => selectedLocationId = location['id'] as int),
+        return Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.gap3),
           child: GlassCard(
             padding: const EdgeInsets.all(AppSpacing.p4),
             decoration: BoxDecoration(
@@ -508,67 +502,100 @@ class _LocationsScreenState extends State<LocationsScreen> {
                     )
                   : null,
             ),
-            child: Row(
+            child: Column(
               children: [
-                Container(
-                  width: AppDimensions.locationListIconBox,
-                  height: AppDimensions.locationListIconBox,
-                  decoration: BoxDecoration(
-                    color: AppColors.goldLight,
-                    borderRadius: BorderRadius.circular(AppRadius.roundedXl),
-                  ),
-                  child: Icon(
-                    Icons.location_on_outlined,
-                    size: AppIconSizes.size13,
-                    color: AppColors.gold,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.gap3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                InkWell(
+                  onTap: () => setState(() => selectedLocationId = location['id'] as int),
+                  child: Row(
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              location['name'] as String,
-                              style: TextStyle(
-                                fontFamily: AppFonts.serif,
-                                color: AppColors.foreground,
-                                fontSize: AppFonts.textSm,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          Text(
-                            location['distance'] as String,
-                            style: TextStyle(
-                              fontFamily: AppFonts.mono,
-                              color: AppColors.dim,
-                              fontSize: AppFonts.text10px,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.mt0_5),
-                      Text(
-                        (location['address'] as String).split(',')[0],
-                        style: TextStyle(
-                          fontFamily: AppFonts.sans,
-                          color: AppColors.dim,
-                          fontSize: AppFonts.text11px,
-                          fontWeight: AppFonts.fontWeightNormal,
+                      Container(
+                        width: AppDimensions.locationListIconBox,
+                        height: AppDimensions.locationListIconBox,
+                        decoration: BoxDecoration(
+                          color: AppColors.goldLight,
+                          borderRadius: BorderRadius.circular(AppRadius.roundedXl),
                         ),
+                        child: Icon(
+                          Icons.location_on_outlined,
+                          size: AppIconSizes.size13,
+                          color: AppColors.gold,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.gap3),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    location['name'] as String,
+                                    style: TextStyle(
+                                      fontFamily: AppFonts.serif,
+                                      color: AppColors.foreground,
+                                      fontSize: AppFonts.textSm,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                Text(
+                                  location['distance'] as String,
+                                  style: TextStyle(
+                                    fontFamily: AppFonts.mono,
+                                    color: AppColors.dim,
+                                    fontSize: AppFonts.text10px,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.mt0_5),
+                            Text(
+                              (location['address'] as String).split(',')[0],
+                              style: TextStyle(
+                                fontFamily: AppFonts.sans,
+                                color: AppColors.dim,
+                                fontSize: AppFonts.text11px,
+                                fontWeight: AppFonts.fontWeightNormal,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right,
+                        size: AppIconSizes.size14,
+                        color: const Color(0x4DC9A96E), // rgba(201,169,110,0.3)
                       ),
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right,
-                  size: AppIconSizes.size14,
-                  color: const Color(0x4DC9A96E), // rgba(201,169,110,0.3)
+                const SizedBox(height: AppSpacing.gap3),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => _launchDirections(
+                      location['lat'] as double,
+                      location['lng'] as double,
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.gold,
+                      foregroundColor: AppColors.bg,
+                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.p2),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.roundedXl),
+                      ),
+                    ),
+                    child: Text(
+                      'GET DIRECTIONS',
+                      style: TextStyle(
+                        fontFamily: AppFonts.mono,
+                        fontSize: AppFonts.text10px,
+                        letterSpacing: AppFonts.trackingNormal,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -576,5 +603,16 @@ class _LocationsScreenState extends State<LocationsScreen> {
         );
       }).toList(),
     );
+  }
+
+  Future<void> _launchDirections(double lat, double lng) async {
+    final url = Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lng');
+    if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open maps')),
+        );
+      }
+    }
   }
 }

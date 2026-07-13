@@ -6,6 +6,7 @@ import '../../features/saved/presentation/saved_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/locations/presentation/locations_screen.dart';
 import '../../features/reviews/presentation/reviews_screen.dart';
+import '../../features/reviews/presentation/submit_review_screen.dart';
 
 class AppRouter {
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -37,6 +38,10 @@ class AppRouter {
       case '/reviews':
         return MaterialPageRoute(
           builder: (_) => const ReviewsScreen(),
+        );
+      case '/reviews/submit':
+        return MaterialPageRoute(
+          builder: (_) => const SubmitReviewScreen(),
         );
       default:
         return MaterialPageRoute(

@@ -7,8 +7,6 @@ import 'features/menu/presentation/menu_screen.dart';
 import 'features/reserve/presentation/reserve_screen.dart';
 import 'features/saved/presentation/saved_screen.dart';
 import 'features/profile/presentation/profile_screen.dart';
-import 'features/locations/presentation/locations_screen.dart';
-import 'features/reviews/presentation/reviews_screen.dart';
 
 void main() {
   runApp(const MyApp());
