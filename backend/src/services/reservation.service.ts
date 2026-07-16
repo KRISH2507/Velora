@@ -21,7 +21,47 @@ export class ReservationService {
 
   async create(data: any) {
     const dt = new Date(data.reservation_time);
-    const tableId = data.table_id;
+    let tableId = data.table_id;
+    
+    // Auto-assign table if not provided
+    if (!tableId && data.guest_count) {
+      const suitableTables = await prisma.table.findMany({
+        where: {
+          capacity: { gte: data.guest_count },
+          status: 'AVAILABLE',
+        },
+      });
+
+      if (suitableTables.length === 0) {
+        throw new ApiError(400, 'No available tables for this party size');
+      }
+
+      // Check for conflicts with suitable tables
+      const twoHoursBefore = new Date(dt.getTime() - 2 * 60 * 60 * 1000);
+      const twoHoursAfter = new Date(dt.getTime() + 2 * 60 * 60 * 1000);
+
+      const availableTableIds = suitableTables.map(t => t.id);
+      const conflictingTableIds = (await prisma.reservation.findMany({
+        where: {
+          table_id: { in: availableTableIds },
+          status: { notIn: ['CANCELLED', 'COMPLETED'] },
+          reservation_time: {
+            gte: twoHoursBefore,
+            lte: twoHoursAfter
+          }
+        },
+        select: { table_id: true }
+      })).map(r => r.table_id);
+
+      const freeTables = suitableTables.filter(t => !conflictingTableIds.includes(t.id));
+
+      if (freeTables.length === 0) {
+        throw new ApiError(400, 'No available tables for this time slot');
+      }
+
+      // Select the smallest suitable table to optimize seating
+      tableId = freeTables.sort((a, b) => a.capacity - b.capacity)[0].id;
+    }
     
     if (tableId) {
       const table = await prisma.table.findUnique({ where: { id: tableId } });
@@ -48,6 +88,8 @@ export class ReservationService {
     const rs = await prisma.reservation.create({
       data: {
         guest_name: data.guest_name,
+        guest_phone: data.guest_phone,
+        guest_email: data.guest_email,
         guest_count: data.guest_count,
         reservation_time: dt,
         status: data.status || 'PENDING',

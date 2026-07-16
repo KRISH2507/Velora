@@ -76,6 +76,8 @@ model Table {
 model Reservation {
   id               String            @id @default(uuid())
   guest_name       String
+  guest_phone      String?
+  guest_email      String?
   guest_count      Int
   reservation_time DateTime
   table_id         String
@@ -185,4 +187,17 @@ model Shift {
   created_at DateTime    @default(now())
 
   @@map("shifts")
+}
+
+model MenuItem {
+  id           String   @id @default(uuid())
+  name         String
+  category     String
+  price        Float
+  description  String?
+  isAvailable  Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("menu_items")
 }

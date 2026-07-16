@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_card.dart';
+import '../data/menu_repository.dart';
+import '../../../core/api/api_exception.dart';
 
 class MenuScreen extends StatefulWidget {
   const MenuScreen({super.key});
@@ -10,94 +12,96 @@ class MenuScreen extends StatefulWidget {
 }
 
 class _MenuScreenState extends State<MenuScreen> {
+  final _repository = MenuRepository();
   String activeSection = 'tasting';
 
-  final tastingMenu = [
-    {'course': 'I', 'name': 'Oyster & Champagne Velouté', 'note': 'Oscietra caviar · Lemon oil · Chervil'},
-    {'course': 'II', 'name': 'Foie Gras Terrine', 'note': 'Brioche · Sauternes jelly · Hazelnut praline'},
-    {'course': 'III', 'name': 'Dover Sole en Papillote', 'note': 'Samphire · Beurre noisette · Capers'},
-    {'course': 'IV', 'name': 'Wagyu A5 Striploin', 'note': 'Truffle demi-glace · Pommes fondant · Watercress'},
-    {'course': 'V', 'name': 'Artisan Cheese Selection', 'note': 'Seasonal · Raw honey · Walnut bread'},
-    {'course': 'VI', 'name': 'Dark Chocolate Délice', 'note': 'Salted caramel · Gold leaf · Champagne espuma'},
+  final List<_MenuSectionSpec> _sections = const [
+    _MenuSectionSpec(
+      id: 'tasting',
+      label: 'Tasting',
+      categories: ['Tasting'],
+    ),
+    _MenuSectionSpec(
+      id: 'carte',
+      label: 'À la Carte',
+      categories: ['Starters', 'Mains', 'Sides'],
+    ),
+    _MenuSectionSpec(
+      id: 'dessert',
+      label: 'Dessert',
+      categories: ['Desserts'],
+    ),
+    _MenuSectionSpec(
+      id: 'wines',
+      label: 'Wines',
+      categories: ['Wines'],
+    ),
   ];
 
-  final carteMenu = [
-    {
-      'section': 'Starters',
-      'items': [
-        {'name': 'Scallop Ceviche', 'desc': "Tiger's milk · Compressed cucumber · Dill oil", 'price': '£28', 'icon': Icons.eco_outlined},
-        {'name': 'Roasted Bone Marrow', 'desc': 'Sourdough · Parsley salad · Pickled shallots', 'price': '£22', 'icon': Icons.local_fire_department_outlined},
-        {'name': 'Burrata & Heritage Tomato', 'desc': 'Aged balsamic · Basil oil · Focaccia crumb', 'price': '£19', 'icon': Icons.eco_outlined},
-      ],
-    },
-    {
-      'section': 'Mains',
-      'items': [
-        {'name': 'Dry-Aged Duck Breast', 'desc': 'Bigarade sauce · Celeriac purée · Hazelnuts', 'price': '£54', 'icon': Icons.local_fire_department_outlined},
-        {'name': 'Turbot Meunière', 'desc': 'Brown butter · Capers · Lemon · Micro herbs', 'price': '£62', 'icon': Icons.eco_outlined},
-        {'name': 'Lamb Rack Provençal', 'desc': 'Tapenade crust · Ratatouille · Jus gras', 'price': '£58', 'icon': Icons.local_fire_department_outlined},
-        {'name': 'Mushroom Wellington', 'desc': 'Duxelles · Truffle béchamel · Red wine jus', 'price': '£44', 'icon': Icons.eco_outlined},
-      ],
-    },
-    {
-      'section': 'Sides',
-      'items': [
-        {'name': 'Truffle Pommes Purée', 'desc': 'Périgord truffle · Cultured butter', 'price': '£12', 'icon': Icons.eco_outlined},
-        {'name': 'Haricots Verts', 'desc': 'Toasted almonds · Lemon zest · Sea salt', 'price': '£9', 'icon': Icons.eco_outlined},
-        {'name': 'Seasonal Mushrooms', 'desc': 'Garlic · Thyme · Sherry reduction', 'price': '£11', 'icon': Icons.local_fire_department_outlined},
-      ],
-    },
-  ];
+  bool _isLoading = true;
+  String? _errorMessage;
+  List<Map<String, dynamic>> _menuItems = [];
 
-  final desserts = [
-    {'name': 'Soufflé au Grand Marnier', 'desc': 'Crème anglaise · Candied orange zest', 'price': '£18', 'note': 'Please allow 18 minutes'},
-    {'name': 'Millefeuille Vanille', 'desc': 'Madagascar vanilla cream · Caramelised puff · Gold leaf', 'price': '£16', 'note': 'Signature'},
-    {'name': 'Dark Chocolate Délice', 'desc': 'Salted caramel · Champagne espuma · Cocoa tuile', 'price': '£15', 'note': 'Gluten-free'},
-    {'name': 'Île Flottante', 'desc': 'Praline · Caramel · Almond anglaise', 'price': '£14', 'note': ''},
-    {'name': 'Tarte Tatin', 'desc': 'Calvados · Crème fraîche · Fleur de sel', 'price': '£15', 'note': 'Seasonal'},
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadMenu();
+  }
 
-  final wines = [
-    {
-      'region': 'Champagne & Sparkling',
-      'items': [
-        {'producer': 'Krug, Grande Cuvée', 'vintage': 'NV', 'region': 'Champagne, FR', 'glass': '£38', 'bottle': '£195'},
-        {'producer': 'Dom Pérignon', 'vintage': '2015', 'region': 'Champagne, FR', 'glass': '—', 'bottle': '£320'},
-        {'producer': 'Billecart-Salmon Blanc de Blancs', 'vintage': '2012', 'region': 'Champagne, FR', 'glass': '£28', 'bottle': '£145'},
-      ],
-    },
-    {
-      'region': 'White Burgundy',
-      'items': [
-        {'producer': 'Domaine Leflaive, Puligny-Montrachet', 'vintage': '2021', 'region': 'Burgundy, FR', 'glass': '£42', 'bottle': '£210'},
-        {'producer': 'Roulot, Meursault Les Tessons', 'vintage': '2020', 'region': 'Burgundy, FR', 'glass': '—', 'bottle': '£285'},
-        {'producer': 'Ramonet, Chassagne-Montrachet', 'vintage': '2021', 'region': 'Burgundy, FR', 'glass': '£35', 'bottle': '£175'},
-      ],
-    },
-    {
-      'region': 'Red Burgundy & Rhône',
-      'items': [
-        {'producer': 'Giacosa, Barolo Falletto', 'vintage': '2018', 'region': 'Piedmont, IT', 'glass': '—', 'bottle': '£380'},
-        {'producer': 'DRC, Nuits-Saint-Georges', 'vintage': '2019', 'region': 'Burgundy, FR', 'glass': '—', 'bottle': '£580'},
-        {'producer': 'Château Rayas, Châteauneuf', 'vintage': '2017', 'region': 'Rhône, FR', 'glass': '—', 'bottle': '£420'},
-      ],
-    },
-    {
-      'region': 'Dessert & Fortified',
-      'items': [
-        {'producer': "Château d'Yquem", 'vintage': '2015', 'region': 'Sauternes, FR', 'glass': '£45', 'bottle': '£380'},
-        {'producer': 'Taylor Fladgate Vintage Port', 'vintage': '2011', 'region': 'Douro, PT', 'glass': '£22', 'bottle': '£145'},
-        {'producer': 'Trimbach, Gewürztraminer SGN', 'vintage': '2016', 'region': 'Alsace, FR', 'glass': '£28', 'bottle': '£160'},
-      ],
-    },
-  ];
+  Future<void> _loadMenu() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
 
-  final sectionTabs = [
-    {'id': 'tasting', 'label': 'Tasting'},
-    {'id': 'carte', 'label': 'À la Carte'},
-    {'id': 'dessert', 'label': 'Dessert'},
-    {'id': 'wines', 'label': 'Wines'},
-  ];
+    try {
+      final items = await _repository.fetchMenu();
+      if (!mounted) return;
+      setState(() {
+        _menuItems = items;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e is ApiException ? e.message : 'Failed to load menu';
+        _isLoading = false;
+      });
+    }
+  }
+
+  Map<String, List<Map<String, dynamic>>> _getGroupedItems() {
+    final grouped = <String, List<Map<String, dynamic>>>{};
+    for (final item in _menuItems) {
+      final category = item['category'] as String?;
+      if (category == null || category.trim().isEmpty) {
+        continue;
+      }
+
+      final normalizedCategory = category.trim();
+      if (!grouped.containsKey(normalizedCategory)) {
+        grouped[normalizedCategory] = [];
+      }
+      grouped[normalizedCategory]!.add(item);
+    }
+    return grouped;
+  }
+
+  List<Map<String, dynamic>> _getItemsForCategories(List<String> categories) {
+    final grouped = _getGroupedItems();
+    final items = <Map<String, dynamic>>[];
+
+    for (final category in categories) {
+      items.addAll(grouped[category] ?? const []);
+    }
+
+    return items;
+  }
+
+  List<Map<String, dynamic>> _itemsForSection(String sectionId) {
+    final section = _sections.firstWhere((entry) => entry.id == sectionId);
+    return _getItemsForCategories(section.categories);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -107,11 +111,86 @@ class _MenuScreenState extends State<MenuScreen> {
         const SizedBox(height: AppSpacing.gap5),
         _buildHeader(),
         const SizedBox(height: AppSpacing.gap5),
-        _buildSectionTabs(),
-        const SizedBox(height: AppSpacing.gap5),
-        _buildTabContent(),
+        if (_isLoading)
+          _buildLoadingState()
+        else if (_errorMessage != null)
+          _buildErrorState()
+        else ...[
+          _buildSectionTabs(),
+          const SizedBox(height: AppSpacing.gap5),
+          _buildTabContent(),
+        ],
         const SizedBox(height: AppSpacing.p5 * 5),
       ],
+    );
+  }
+
+  Widget _buildLoadingState() {
+    return Center(
+      child: Column(
+        children: [
+          const SizedBox(height: 100),
+          const CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(AppColors.gold),
+          ),
+          const SizedBox(height: AppSpacing.gap3),
+          Text(
+            'Loading menu...',
+            style: TextStyle(
+              fontFamily: AppFonts.sans,
+              color: AppColors.dim,
+              fontSize: AppFonts.textSm,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Column(
+        children: [
+          const SizedBox(height: 100),
+          Icon(
+            Icons.error_outline,
+            size: 48,
+            color: AppColors.errorRed,
+          ),
+          const SizedBox(height: AppSpacing.gap3),
+          Text(
+            _errorMessage ?? 'Failed to load menu',
+            style: TextStyle(
+              fontFamily: AppFonts.sans,
+              color: AppColors.errorRed,
+              fontSize: AppFonts.textSm,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.gap4),
+          ElevatedButton(
+            onPressed: _loadMenu,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.gold,
+              foregroundColor: AppColors.bg,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.p6,
+                vertical: AppSpacing.p3,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.roundedXl),
+              ),
+            ),
+            child: Text(
+              'RETRY',
+              style: TextStyle(
+                fontFamily: AppFonts.mono,
+                fontSize: AppFonts.text12px,
+                letterSpacing: AppFonts.trackingWideLabel,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -162,12 +241,12 @@ class _MenuScreenState extends State<MenuScreen> {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
-        children: sectionTabs.map((tab) {
-          final isActive = activeSection == tab['id'];
+        children: _sections.map((tab) {
+          final isActive = activeSection == tab.id;
           return Padding(
             padding: const EdgeInsets.only(right: AppSpacing.gap2),
             child: InkWell(
-              onTap: () => setState(() => activeSection = tab['id'] as String),
+              onTap: () => setState(() => activeSection = tab.id),
               borderRadius: BorderRadius.circular(AppRadius.roundedFull),
               child: Container(
                 padding: const EdgeInsets.symmetric(
@@ -184,7 +263,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   ),
                 ),
                 child: Text(
-                  (tab['label'] as String).toUpperCase(),
+                  tab.label.toUpperCase(),
                   style: TextStyle(
                     fontFamily: AppFonts.mono,
                     letterSpacing: AppFonts.trackingNormal,
@@ -201,24 +280,31 @@ class _MenuScreenState extends State<MenuScreen> {
   }
 
   Widget _buildTabContent() {
+    final activeItems = _itemsForSection(activeSection);
+
     switch (activeSection) {
       case 'tasting':
-        return _buildTastingTab();
+        return _buildTastingTab(activeItems);
       case 'carte':
-        return _buildCarteTab();
+        return _buildCarteTab(activeItems);
       case 'dessert':
-        return _buildDessertTab();
+        return _buildDessertTab(activeItems);
       case 'wines':
-        return _buildWinesTab();
+        return _buildWinesTab(activeItems);
       default:
         return const SizedBox.shrink();
     }
   }
 
-  Widget _buildTastingTab() {
+  Widget _buildTastingTab(List<Map<String, dynamic>> tastingItems) {
     return Column(
       children: [
-        ...tastingMenu.map((course) {
+        ...tastingItems.asMap().entries.map((entry) {
+          final index = entry.key;
+          final item = entry.value;
+          final romanNumerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+          final course = index < romanNumerals.length ? romanNumerals[index] : '${index + 1}';
+          
           return Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.gap3),
             child: GlassCard(
@@ -229,10 +315,10 @@ class _MenuScreenState extends State<MenuScreen> {
                   SizedBox(
                     width: 20,
                     child: Text(
-                      course['course'] as String,
+                      course,
                       style: TextStyle(
                         fontFamily: AppFonts.mono,
-                        color: const Color(0x80C9A96E), // rgba(201,169,110,0.5)
+                        color: const Color(0x80C9A96E),
                         fontSize: AppFonts.textXs,
                       ),
                     ),
@@ -243,7 +329,7 @@ class _MenuScreenState extends State<MenuScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          course['name'] as String,
+                          item['name'] as String,
                           style: TextStyle(
                             fontFamily: AppFonts.serif,
                             color: AppColors.foreground,
@@ -251,15 +337,16 @@ class _MenuScreenState extends State<MenuScreen> {
                           ),
                         ),
                         const SizedBox(height: AppSpacing.mt0_5),
-                        Text(
-                          course['note'] as String,
-                          style: TextStyle(
-                            fontFamily: AppFonts.sans,
-                            color: const Color(0x6BF0E8D8), // rgba(240,232,216,0.42)
-                            fontSize: AppFonts.textXs,
-                            fontWeight: AppFonts.fontWeightNormal,
+                        if (item['description'] != null)
+                          Text(
+                            item['description'] as String,
+                            style: TextStyle(
+                              fontFamily: AppFonts.sans,
+                              color: const Color(0x6BF0E8D8),
+                              fontSize: AppFonts.textXs,
+                              fontWeight: AppFonts.fontWeightNormal,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -267,7 +354,7 @@ class _MenuScreenState extends State<MenuScreen> {
               ),
             ),
           );
-        }).toList(),
+        }),
         GlassCard(
           glow: true,
           padding: const EdgeInsets.all(AppSpacing.p4),
@@ -278,7 +365,7 @@ class _MenuScreenState extends State<MenuScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '6-Course Tasting Menu',
+                    '${tastingItems.length}-Course Tasting Menu',
                     style: TextStyle(
                       fontFamily: AppFonts.serif,
                       color: AppColors.foreground,
@@ -290,7 +377,7 @@ class _MenuScreenState extends State<MenuScreen> {
                     'WINE PAIRING AVAILABLE · +£85 PP',
                     style: TextStyle(
                       fontFamily: AppFonts.mono,
-                      color: const Color(0x99C9A96E), // rgba(201,169,110,0.6)
+                      color: const Color(0x99C9A96E),
                       fontSize: AppFonts.text10px,
                     ),
                   ),
@@ -311,26 +398,42 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  Widget _buildCarteTab() {
+  Widget _buildCarteTab(List<Map<String, dynamic>> carteItems) {
+    final grouped = <String, List<Map<String, dynamic>>>{};
+    for (final item in carteItems) {
+      final category = item['category'] as String?;
+      if (category == null || category.trim().isEmpty) {
+        continue;
+      }
+      grouped.putIfAbsent(category.trim(), () => []).add(item);
+    }
+
+    final orderedSections = ['Starters', 'Mains', 'Sides']
+        .where((category) => (grouped[category] ?? const []).isNotEmpty)
+        .toList(growable: false);
+
     return Column(
-      children: carteMenu.map((section) {
+      children: [
+        ...orderedSections.map((category) {
+        final items = grouped[category] ?? const [];
+
         return Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.gap5),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                (section['section'] as String).toUpperCase(),
+                category.toUpperCase(),
                 style: TextStyle(
                   fontFamily: AppFonts.mono,
-                  color: const Color(0xA6C9A96E), // rgba(201,169,110,0.65)
+                  color: const Color(0xA6C9A96E),
                   fontSize: AppFonts.textXs,
                   letterSpacing: AppFonts.trackingWider,
                 ),
               ),
               const SizedBox(height: AppSpacing.mb3),
               Column(
-                children: (section['items'] as List).map((item) {
+                children: items.map((item) {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.gap2),
                     child: GlassCard(
@@ -346,7 +449,7 @@ class _MenuScreenState extends State<MenuScreen> {
                               borderRadius: BorderRadius.circular(AppRadius.roundedLg),
                             ),
                             child: Icon(
-                              item['icon'] as IconData,
+                              Icons.restaurant,
                               size: AppIconSizes.size12,
                               color: AppColors.gold,
                             ),
@@ -370,7 +473,7 @@ class _MenuScreenState extends State<MenuScreen> {
                                       ),
                                     ),
                                     Text(
-                                      item['price'] as String,
+                                      '£${(item['price'] as num).toStringAsFixed(2)}',
                                       style: TextStyle(
                                         fontFamily: AppFonts.mono,
                                         color: AppColors.gold,
@@ -380,16 +483,17 @@ class _MenuScreenState extends State<MenuScreen> {
                                   ],
                                 ),
                                 const SizedBox(height: AppSpacing.mt0_5),
-                                Text(
-                                  item['desc'] as String,
-                                  style: TextStyle(
-                                    fontFamily: AppFonts.sans,
-                                    color: AppColors.dim,
-                                    fontSize: AppFonts.textXs,
-                                    fontWeight: AppFonts.fontWeightNormal,
-                                    height: AppFonts.leadingRelaxed,
+                                if (item['description'] != null)
+                                  Text(
+                                    item['description'] as String,
+                                    style: TextStyle(
+                                      fontFamily: AppFonts.sans,
+                                      color: AppColors.dim,
+                                      fontSize: AppFonts.textXs,
+                                      fontWeight: AppFonts.fontWeightNormal,
+                                      height: AppFonts.leadingRelaxed,
+                                    ),
                                   ),
-                                ),
                               ],
                             ),
                           ),
@@ -402,11 +506,12 @@ class _MenuScreenState extends State<MenuScreen> {
             ],
           ),
         );
-      }).toList(),
+      }),
+      ],
     );
   }
 
-  Widget _buildDessertTab() {
+  Widget _buildDessertTab(List<Map<String, dynamic>> dessertItems) {
     return Column(
       children: [
         Text(
@@ -420,7 +525,7 @@ class _MenuScreenState extends State<MenuScreen> {
           ),
         ),
         const SizedBox(height: AppSpacing.gap4),
-        ...desserts.map((dessert) {
+        ...dessertItems.map((dessert) {
           return Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.gap4),
             child: GlassCard(
@@ -444,7 +549,7 @@ class _MenuScreenState extends State<MenuScreen> {
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
                           colors: [
-                            Color(0xD90D0B08), // rgba(13,11,8,0.85) at 40%
+                            Color(0xD90D0B08),
                             Colors.transparent,
                           ],
                           stops: [0.4, 1.0],
@@ -460,17 +565,6 @@ class _MenuScreenState extends State<MenuScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if ((dessert['note'] as String).isNotEmpty)
-                            Text(
-                              (dessert['note'] as String).toUpperCase(),
-                              style: TextStyle(
-                                fontFamily: AppFonts.mono,
-                                color: const Color(0xB3C9A96E), // rgba(201,169,110,0.7)
-                                fontSize: AppFonts.text9px,
-                                letterSpacing: AppFonts.trackingNormal,
-                              ),
-                            ),
-                          const SizedBox(height: AppSpacing.mb1),
                           Text(
                             dessert['name'] as String,
                             style: TextStyle(
@@ -480,18 +574,19 @@ class _MenuScreenState extends State<MenuScreen> {
                             ),
                           ),
                           const SizedBox(height: AppSpacing.mt0_5),
-                          Text(
-                            dessert['desc'] as String,
-                            style: TextStyle(
-                              fontFamily: AppFonts.sans,
-                              color: const Color(0x80F0E8D8), // rgba(240,232,216,0.5)
-                              fontSize: AppFonts.textXs,
-                              fontWeight: AppFonts.fontWeightNormal,
+                          if (dessert['description'] != null)
+                            Text(
+                              dessert['description'] as String,
+                              style: TextStyle(
+                                fontFamily: AppFonts.sans,
+                                color: const Color(0x80F0E8D8),
+                                fontSize: AppFonts.textXs,
+                                fontWeight: AppFonts.fontWeightNormal,
+                              ),
                             ),
-                          ),
                           const SizedBox(height: AppSpacing.mt2),
                           Text(
-                            dessert['price'] as String,
+                            '£${(dessert['price'] as num).toStringAsFixed(2)}',
                             style: TextStyle(
                               fontFamily: AppFonts.mono,
                               color: AppColors.gold,
@@ -506,7 +601,7 @@ class _MenuScreenState extends State<MenuScreen> {
               ),
             ),
           );
-        }).toList(),
+        }),
         GlassCard(
           padding: const EdgeInsets.all(AppSpacing.p4),
           child: Row(
@@ -550,7 +645,12 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  Widget _buildWinesTab() {
+  Widget _buildWinesTab(List<Map<String, dynamic>> wineItems) {
+    final groupedWines = <String, List<Map<String, dynamic>>>{};
+    for (final wine in wineItems) {
+      groupedWines.putIfAbsent('Wines', () => []).add(wine);
+    }
+
     return Column(
       children: [
         Text(
@@ -564,52 +664,44 @@ class _MenuScreenState extends State<MenuScreen> {
           ),
         ),
         const SizedBox(height: AppSpacing.gap3),
-        ...wines.map((region) {
+        ...groupedWines.entries.map((entry) {
           return Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.gap3),
             child: GlassCard(
               child: Column(
                 children: [
-                  InkWell(
-                    onTap: () {},
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.p4),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: AppDimensions.menuIconBox,
-                                height: AppDimensions.menuIconBox,
-                                decoration: BoxDecoration(
-                                  color: AppColors.goldLight,
-                                  borderRadius: BorderRadius.circular(AppRadius.roundedLg),
-                                ),
-                                child: Icon(
-                                  Icons.wine_bar,
-                                  size: AppIconSizes.size12,
-                                  color: AppColors.gold,
-                                ),
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.p4),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: AppDimensions.menuIconBox,
+                              height: AppDimensions.menuIconBox,
+                              decoration: BoxDecoration(
+                                color: AppColors.goldLight,
+                                borderRadius: BorderRadius.circular(AppRadius.roundedLg),
                               ),
-                              const SizedBox(width: AppSpacing.gap3),
-                              Text(
-                                region['region'] as String,
-                                style: TextStyle(
-                                  fontFamily: AppFonts.serif,
-                                  color: AppColors.foreground,
-                                  fontSize: AppFonts.textSm,
-                                ),
+                              child: Icon(
+                                Icons.wine_bar,
+                                size: AppIconSizes.size12,
+                                color: AppColors.gold,
                               ),
-                            ],
-                          ),
-                          Icon(
-                            Icons.chevron_right,
-                            size: AppIconSizes.size14,
-                            color: const Color(0x80C9A96E), // rgba(201,169,110,0.5)
-                          ),
-                        ],
-                      ),
+                            ),
+                            const SizedBox(width: AppSpacing.gap3),
+                            Text(
+                              entry.key,
+                              style: TextStyle(
+                                fontFamily: AppFonts.serif,
+                                color: AppColors.foreground,
+                                fontSize: AppFonts.textSm,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                   Padding(
@@ -618,7 +710,7 @@ class _MenuScreenState extends State<MenuScreen> {
                       children: [
                         Container(
                           height: 1,
-                          color: const Color(0x1FC9A96E), // rgba(201,169,110,0.12)
+                          color: const Color(0x1FC9A96E),
                         ),
                         const SizedBox(height: AppSpacing.gap3),
                         Row(
@@ -626,19 +718,6 @@ class _MenuScreenState extends State<MenuScreen> {
                             Expanded(
                               child: Text(
                                 'WINE',
-                                style: TextStyle(
-                                  fontFamily: AppFonts.mono,
-                                  color: const Color(0x73C9A96E), // rgba(201,169,110,0.45)
-                                  fontSize: AppFonts.text9px,
-                                  letterSpacing: AppFonts.trackingNormal,
-                                ),
-                              ),
-                            ),
-                            SizedBox(
-                              width: 48,
-                              child: Text(
-                                'GLASS',
-                                textAlign: TextAlign.right,
                                 style: TextStyle(
                                   fontFamily: AppFonts.mono,
                                   color: const Color(0x73C9A96E),
@@ -650,7 +729,7 @@ class _MenuScreenState extends State<MenuScreen> {
                             SizedBox(
                               width: 56,
                               child: Text(
-                                'BOTTLE',
+                                'PRICE',
                                 textAlign: TextAlign.right,
                                 style: TextStyle(
                                   fontFamily: AppFonts.mono,
@@ -663,7 +742,7 @@ class _MenuScreenState extends State<MenuScreen> {
                           ],
                         ),
                         const SizedBox(height: AppSpacing.gap3),
-                        ...(region['items'] as List).map((wine) {
+                        ...entry.value.map((wine) {
                           return Padding(
                             padding: const EdgeInsets.only(bottom: AppSpacing.gap3),
                             child: Row(
@@ -674,41 +753,30 @@ class _MenuScreenState extends State<MenuScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        wine['producer'] as String,
+                                        wine['name'] as String,
                                         style: TextStyle(
                                           fontFamily: AppFonts.serif,
                                           color: AppColors.foreground,
                                           fontSize: AppFonts.textXs,
                                         ),
                                       ),
-                                      Text(
-                                        '${wine['vintage']} · ${wine['region']}',
-                                        style: TextStyle(
-                                          fontFamily: AppFonts.mono,
-                                          color: const Color(0x80C9A96E), // rgba(201,169,110,0.5)
-                                          fontSize: AppFonts.text9px,
-                                          letterSpacing: AppFonts.trackingNormal,
+                                      if (wine['description'] != null)
+                                        Text(
+                                          wine['description'] as String,
+                                          style: TextStyle(
+                                            fontFamily: AppFonts.sans,
+                                            color: const Color(0x80C9A96E),
+                                            fontSize: AppFonts.text9px,
+                                            letterSpacing: AppFonts.trackingNormal,
+                                          ),
                                         ),
-                                      ),
                                     ],
-                                  ),
-                                ),
-                                SizedBox(
-                                  width: 48,
-                                  child: Text(
-                                    wine['glass'] as String,
-                                    textAlign: TextAlign.right,
-                                    style: TextStyle(
-                                      fontFamily: AppFonts.mono,
-                                      color: AppColors.dim,
-                                      fontSize: AppFonts.text11px,
-                                    ),
                                   ),
                                 ),
                                 SizedBox(
                                   width: 56,
                                   child: Text(
-                                    wine['bottle'] as String,
+                                    '£${(wine['price'] as num).toStringAsFixed(2)}',
                                     textAlign: TextAlign.right,
                                     style: TextStyle(
                                       fontFamily: AppFonts.mono,
@@ -728,8 +796,20 @@ class _MenuScreenState extends State<MenuScreen> {
               ),
             ),
           );
-        }).toList(),
+        }),
       ],
     );
   }
+}
+
+class _MenuSectionSpec {
+  final String id;
+  final String label;
+  final List<String> categories;
+
+  const _MenuSectionSpec({
+    required this.id,
+    required this.label,
+    required this.categories,
+  });
 }

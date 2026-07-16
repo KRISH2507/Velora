@@ -16,6 +16,7 @@ async function main() {
   await prisma.table.deleteMany();
   await prisma.managerInvite.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.menuItem.deleteMany();
 
   // Create default users
   console.log("Creating default users...");
@@ -217,6 +218,47 @@ async function main() {
       status: "COMPLETED",
       vip: true,
     },
+  });
+
+  // Menu items
+  await prisma.menuItem.createMany({
+    data: [
+      // Tasting Menu
+      { name: "Amuse-Bouche Trio", category: "Tasting", price: 0, description: "Seasonal trio to awaken the palate", isAvailable: true },
+      { name: "Scallop Carpaccio", category: "Tasting", price: 28, description: "With citrus vinaigrette and microgreens", isAvailable: true },
+      { name: "Foie Gras Terrine", category: "Tasting", price: 32, description: "Served with brioche toast and fig compote", isAvailable: true },
+      { name: "Wagyu Beef Tartare", category: "Tasting", price: 38, description: "With quail egg and truffle aioli", isAvailable: true },
+      { name: "Pan-Seared Duck Breast", category: "Tasting", price: 42, description: "With cherry reduction and parsnip purée", isAvailable: true },
+      { name: "Lobster Thermidor", category: "Tasting", price: 48, description: "Classic preparation with cognac cream", isAvailable: true },
+      { name: "Cheese Selection", category: "Tasting", price: 18, description: "Artisanal cheeses with honeycomb and walnuts", isAvailable: true },
+      { name: "Chocolate Soufflé", category: "Tasting", price: 16, description: "With vanilla crème anglaise", isAvailable: true },
+
+      // À la Carte - Starters
+      { name: "Burrata & Heirloom Tomatoes", category: "Starters", price: 18, description: "With basil oil and aged balsamic", isAvailable: true },
+      { name: "Tuna Tartare", category: "Starters", price: 22, description: "With avocado, sesame, and wonton crisps", isAvailable: true },
+      { name: "French Onion Soup", category: "Starters", price: 14, description: "With gruyère crouton", isAvailable: true },
+      { name: "Escargots de Bourgogne", category: "Starters", price: 16, description: "With garlic herb butter", isAvailable: true },
+
+      // À la Carte - Mains
+      { name: "Filet Mignon", category: "Mains", price: 52, description: "8oz with truffle pomme purée and asparagus", isAvailable: true },
+      { name: "Pan-Roasted Salmon", category: "Mains", price: 38, description: "With lemon beurre blanc and seasonal vegetables", isAvailable: true },
+      { name: "Lamb Rack", category: "Mains", price: 46, description: "With rosemary jus and roasted potatoes", isAvailable: true },
+      { name: "Duck Confit", category: "Mains", price: 42, description: "With braised red cabbage and orange glaze", isAvailable: true },
+      { name: "Veal Piccata", category: "Mains", price: 40, description: "With capers, lemon, and angel hair pasta", isAvailable: true },
+
+      // Desserts
+      { name: "Crème Brûlée", category: "Desserts", price: 14, description: "Classic vanilla bean custard with caramelized sugar", isAvailable: true },
+      { name: "Tiramisu", category: "Desserts", price: 14, description: "Espresso-soaked ladyfingers with mascarpone", isAvailable: true },
+      { name: "Panna Cotta", category: "Desserts", price: 12, description: "Vanilla with berry compote", isAvailable: true },
+      { name: "Profiteroles", category: "Desserts", price: 14, description: "Chocolate-filled with warm chocolate sauce", isAvailable: true },
+
+      // Wines
+      { name: "Château Margaux 2018", category: "Wines", price: 320, description: "Bordeaux, France - Full-bodied red", isAvailable: true },
+      { name: "Dom Pérignon 2012", category: "Wines", price: 280, description: "Champagne, France - Elegant and complex", isAvailable: true },
+      { name: "Opus One 2019", category: "Wines", price: 240, description: "Napa Valley, USA - Bold cabernet blend", isAvailable: true },
+      { name: "Cloudy Bay Sauvignon Blanc", category: "Wines", price: 65, description: "Marlborough, New Zealand - Crisp white", isAvailable: true },
+      { name: "Pinot Noir - Russian River", category: "Wines", price: 85, description: "Sonoma, USA - Elegant red fruit notes", isAvailable: true },
+    ]
   });
 
   console.log("\n✅ Seeding Complete!");
