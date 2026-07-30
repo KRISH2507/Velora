@@ -1,10 +1,35 @@
-import { useState } from 'react'
-import { menuItems as initial } from '../../data/mockData'
+import { useState, useEffect } from 'react'
+import { menuAPI } from '../../lib/api'
 
 export default function MenuStatus() {
-  const [items, setItems] = useState(initial)
+  const [items, setItems] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const toggle = (id: string) => setItems(prev => prev.map(i => i.id === id ? { ...i, isAvailable: !i.isAvailable } : i))
+  useEffect(() => {
+    loadData()
+  }, [])
+
+  const loadData = () => {
+    menuAPI.getAll()
+      .then((data) => {
+        if (data.success) setItems(data.data || [])
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false))
+  }
+
+  const toggle = async (id: string) => {
+    const item = items.find(i => i.id === id)
+    if (!item) return
+    try {
+      await menuAPI.updateAvailability(id, !item.isAvailable)
+      loadData()
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  if (loading) return <div style={{ padding: 28, color: '#5a5048' }}>Loading...</div>
 
   const categories = [...new Set(items.map(i => i.category))]
   const unavailable = items.filter(i => !i.isAvailable).length

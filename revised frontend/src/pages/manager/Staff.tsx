@@ -1,19 +1,35 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import StatusBadge from '../../components/StatusBadge'
-import { staff, shifts as initialShifts } from '../../data/mockData'
+import { staffAPI } from '../../lib/api'
 import type { ShiftStatus } from '../../types'
 
 export default function Staff() {
-  const [shifts, setShifts] = useState(initialShifts)
+  const [rows, setRows] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const checkIn = (shiftId: string) => {
-    setShifts(prev => prev.map(s => s.id === shiftId ? { ...s, status: 'ON_SHIFT' as ShiftStatus } : s))
+  useEffect(() => {
+    loadData()
+  }, [])
+
+  const loadData = () => {
+    staffAPI.getAll()
+      .then((data) => {
+        if (data.success) setRows(data.data || [])
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false))
   }
 
-  const rows = staff.map(s => {
-    const shift = shifts.find(sh => sh.staff_id === s.id)
-    return { ...s, shift }
-  })
+  const checkIn = async (shiftId: string) => {
+    try {
+      await staffAPI.checkIn(shiftId)
+      loadData()
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  if (loading) return <div style={{ padding: 28, color: '#5a5048' }}>Loading...</div>
 
   return (
     <div style={{ padding: 28, maxWidth: 1100 }}>

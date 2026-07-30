@@ -1,20 +1,34 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import StatusBadge from '../../components/StatusBadge'
-import { reservations as initial, tables } from '../../data/mockData'
+import { reservationsAPI, tablesAPI } from '../../lib/api'
 import type { Reservation, ReservationStatus } from '../../types'
 
 type Filter = 'all' | 'active' | 'cancelled'
 
 export default function Reservations() {
   const [filter, setFilter] = useState<Filter>('all')
-  const [data, setData] = useState(initial)
+  const [data, setData] = useState<any[]>([])
+  const [tables, setTables] = useState<any[]>([])
   const [modal, setModal] = useState<Reservation | 'new' | null>(null)
   const [form, setForm] = useState<Partial<Reservation>>({})
+  const [loading, setLoading] = useState(true)
 
-  const filtered = filter === 'all' ? data : data.filter(r => r.status === filter)
+  useEffect(() => {
+    loadData()
+  }, [])
+
+  const loadData = () => {
+    Promise.all([reservationsAPI.getAll(), tablesAPI.getAll()])
+      .then(([resData, tableData]) => {
+        if (resData.success) setData(resData.data)
+        if (tableData.success) setTables(tableData.data)
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false))
+  }
 
   const openCreate = () => {
-    setForm({ status: 'active', vip: false, platform: 'manager', guest_count: 2, date: '2026-07-30', special_requests: '', guest_phone: null, guest_email: null, table_id: null })
+    setForm({ status: 'CONFIRMED' as ReservationStatus, vip: false, guest_count: 2, date: new Date().toISOString().split('T')[0], time: '19:00', special_requests: '', guest_phone: '', guest_email: '', table_id: null })
     setModal('new')
   }
 
@@ -23,17 +37,32 @@ export default function Reservations() {
     setModal(r)
   }
 
-  const save = () => {
-    if (modal === 'new') {
-      const newRes: Reservation = { ...form as Reservation, id: `r${Date.now()}` }
-      setData(prev => [...prev, newRes])
-    } else {
-      setData(prev => prev.map(r => r.id === (modal as Reservation).id ? { ...r, ...form } as Reservation : r))
+  const filtered = filter === 'all' ? data : data.filter(r => r.status === filter)
+
+  const save = async () => {
+    try {
+      if (modal === 'new') {
+        await reservationsAPI.create(form)
+      } else {
+        await reservationsAPI.update((modal as Reservation).id, form)
+      }
+      loadData()
+      setModal(null)
+    } catch (err) {
+      console.error(err)
     }
-    setModal(null)
   }
 
-  const cancel = (id: string) => setData(prev => prev.map(r => r.id === id ? { ...r, status: 'cancelled' as ReservationStatus } : r))
+  const cancel = async (id: string) => {
+    try {
+      await reservationsAPI.delete(id)
+      loadData()
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  if (loading) return <div style={{ padding: 28, color: '#5a5048' }}>Loading...</div>
 
   const inp = (style?: React.CSSProperties): React.CSSProperties => ({
     background: '#1a1a1a',

@@ -1,14 +1,42 @@
+import { useState, useEffect } from 'react'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import KPICard from '../../components/KPICard'
-import { pacingData, reservations, tables } from '../../data/mockData'
+import { reservationsAPI, tablesAPI } from '../../lib/api'
 
-const activeRes = reservations.filter(r => r.status === 'active')
-const pendingRes = activeRes.filter(r => !r.table_id)
-const vipCount = activeRes.filter(r => r.vip).length
-const diningTables = tables.filter(t => t.status === 'Dining' || t.status === 'Seated').length
-const totalTables = tables.length
-const floorPct = Math.round((diningTables / totalTables) * 100)
-const totalCovers = activeRes.reduce((a, r) => a + r.guest_count, 0)
+export default function ManagerOverview() {
+  const [reservations, setReservations] = useState<any[]>([])
+  const [tables, setTables] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [pacingData, setPacingData] = useState<any[]>([])
+
+  useEffect(() => {
+    Promise.all([reservationsAPI.getAll(), tablesAPI.getAll()])
+      .then(([resData, tableData]) => {
+        if (resData.success) setReservations(resData.data)
+        if (tableData.success) setTables(tableData.data)
+        
+        // Generate pacing from reservations
+        const pacing: Record<string, number> = {}
+        resData.data?.forEach((r: any) => {
+          const time = new Date(r.reservation_time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+          const hour = time.split(':')[0] + ':00'
+          pacing[hour] = (pacing[hour] || 0) + r.guest_count
+        })
+        setPacingData(Object.entries(pacing).map(([time, covers]) => ({ time, covers })))
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false))
+  }, [])
+
+  if (loading) return <div style={{ padding: 32, color: '#5a5048' }}>Loading...</div>
+
+  const activeRes = reservations.filter(r => r.status === 'CONFIRMED' || r.status === 'PENDING')
+  const pendingRes = activeRes.filter(r => !r.table_id)
+  const vipCount = activeRes.filter(r => r.vip).length
+  const diningTables = tables.filter(t => t.status === 'Dining' || t.status === 'Seated').length
+  const totalTables = tables.length
+  const floorPct = Math.round((diningTables / totalTables) * 100)
+  const totalCovers = activeRes.reduce((a, r) => a + r.guest_count, 0)
 
 const alerts = [
   {
@@ -49,7 +77,6 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null
 }
 
-export default function ManagerOverview() {
   return (
     <div style={{ padding: '32px 28px', display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 1100 }}>
       {/* Page heading */}

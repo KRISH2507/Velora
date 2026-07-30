@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import StatusBadge from '../../components/StatusBadge'
-import { tables as initial, reservations } from '../../data/mockData'
+import { tablesAPI, reservationsAPI } from '../../lib/api'
 import type { Table, TableStatus } from '../../types'
 
 const statusColors: Record<TableStatus, string> = {
@@ -20,15 +20,32 @@ const statusBorderColors: Record<TableStatus, string> = {
 }
 
 export default function FloorPlan() {
-  const [tables, setTables] = useState(initial)
+  const [tables, setTables] = useState<any[]>([])
+  const [reservations, setReservations] = useState<any[]>([])
   const [selected, setSelected] = useState<Table | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    Promise.all([tablesAPI.getAll(), reservationsAPI.getAll()])
+      .then(([tableData, resData]) => {
+        if (tableData.success) setTables(tableData.data)
+        if (resData.success) setReservations(resData.data)
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false))
+  }, [])
+
+  if (loading) return <div style={{ padding: 28, color: '#5a5048' }}>Loading...</div>
 
   const res = selected ? reservations.find(r => r.id === selected.reservation_id) : null
 
   const sections = [...new Set(tables.map(t => t.section))]
 
-  const counts: Record<TableStatus, number> = { Available: 0, Reserved: 0, Seated: 0, Dining: 0, Cleaning: 0 }
-  tables.forEach(t => counts[t.status]++)
+  const counts: Record<string, number> = {}
+  tables.forEach(t => {
+    const status = t.status || 'Available'
+    counts[status] = (counts[status] || 0) + 1
+  })
   const occupied = counts.Seated + counts.Dining
   const totalCovers = tables.filter(t => t.status === 'Seated' || t.status === 'Dining').reduce((a, t) => {
     const r = reservations.find(r => r.id === t.reservation_id)
@@ -50,8 +67,8 @@ export default function FloorPlan() {
                   style={{
                     width: 110,
                     height: 90,
-                    background: statusColors[t.status],
-                    border: `1.5px solid ${selected?.id === t.id ? '#c9a84c' : statusBorderColors[t.status]}`,
+                    background: statusColors[t.status as TableStatus] || statusColors.Available,
+                    border: `1.5px solid ${selected?.id === t.id ? '#c9a84c' : (statusBorderColors[t.status as TableStatus] || statusBorderColors.Available)}`,
                     borderRadius: 4,
                     cursor: 'pointer',
                     display: 'flex',
@@ -86,9 +103,9 @@ export default function FloorPlan() {
             {occupied} of {tables.length} tables occupied
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {(Object.entries(counts) as [TableStatus, number][]).map(([status, count]) => (
+            {(Object.entries(counts) as [string, number][]).map(([status, count]) => (
               <div key={status} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <StatusBadge type="table" value={status} small />
+                <StatusBadge type="table" value={status as any} small />
                 <span style={{ fontSize: 13, color: '#a09080', fontFamily: 'JetBrains Mono, monospace' }}>{count}</span>
               </div>
             ))}

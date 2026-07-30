@@ -1,29 +1,43 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import StatusBadge from '../../components/StatusBadge'
-import { tables as initialTables, reservations, serviceEvents as initialEvents } from '../../data/mockData'
+import { tablesAPI, reservationsAPI, serviceAPI } from '../../lib/api'
 import type { TableStatus, ServiceEvent } from '../../types'
 
 const statusOptions: TableStatus[] = ['Available', 'Seated', 'Dining', 'Cleaning', 'Reserved']
 
 export default function Service() {
-  const [tables, setTables] = useState(initialTables)
-  const [events, setEvents] = useState<ServiceEvent[]>(initialEvents)
+  const [tables, setTables] = useState<any[]>([])
+  const [reservations, setReservations] = useState<any[]>([])
+  const [events, setEvents] = useState<ServiceEvent[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const updateStatus = (tableId: string, status: TableStatus) => {
-    const table = tables.find(t => t.id === tableId)
-    if (!table) return
-    setTables(prev => prev.map(t => t.id === tableId ? { ...t, status } : t))
-    const res = reservations.find(r => r.id === table.reservation_id)
-    const newEvent: ServiceEvent = {
-      id: `se${Date.now()}`,
-      table_id: tableId,
-      table_number: table.number,
-      event_type: status,
-      timestamp: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-      guest_name: res?.guest_name,
-    }
-    setEvents(prev => [newEvent, ...prev])
+  useEffect(() => {
+    loadData()
+  }, [])
+
+  const loadData = () => {
+    Promise.all([serviceAPI.getLive(), serviceAPI.getTimeline()])
+      .then(([liveData, timelineData]) => {
+        if (liveData.success) {
+          setTables(liveData.data.tables || [])
+          setReservations(liveData.data.reservations || [])
+        }
+        if (timelineData.success) setEvents(timelineData.data || [])
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false))
   }
+
+  const updateStatus = async (tableId: string, status: TableStatus) => {
+    try {
+      await serviceAPI.updateTableStatus(tableId, status)
+      loadData()
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  if (loading) return <div style={{ padding: 28, color: '#5a5048' }}>Loading...</div>
 
   return (
     <div style={{ padding: 28, display: 'flex', gap: 24, height: 'calc(100vh - 60px)', overflow: 'hidden' }}>
