@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Portal } from '../types'
+import { authAPI, setToken, setUser } from '../lib/api'
 
 interface Props {
   onLogin: (portal: Portal) => void
@@ -10,15 +11,33 @@ export default function Login({ onLogin, onBack }: Props) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
-  const [portal, setPortal] = useState<Portal>('manager')
+  const [error, setError] = useState('')
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
-    setTimeout(() => {
+    setError('')
+
+    try {
+      const response = await authAPI.login(email, password)
+      
+      if (response.success && response.data) {
+        // Store auth data
+        setToken(response.data.token)
+        setUser(response.data.user)
+        
+        // Redirect based on role
+        const userRole = response.data.user.role
+        const portal: Portal = userRole === 'OWNER' ? 'owner' : 'manager'
+        onLogin(portal)
+      } else {
+        throw new Error(response.message || 'Login failed')
+      }
+    } catch (err: any) {
+      setError(err.message || 'Invalid credentials. Please try again.')
+    } finally {
       setLoading(false)
-      onLogin(portal)
-    }, 900)
+    }
   }
 
   const inp: React.CSSProperties = {
@@ -72,6 +91,12 @@ export default function Login({ onLogin, onBack }: Props) {
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {error && (
+            <div style={{ padding: '10px 12px', background: 'rgba(224,112,112,0.12)', border: '1px solid rgba(224,112,112,0.3)', borderRadius: 2, color: '#e07070', fontSize: 12 }}>
+              {error}
+            </div>
+          )}
+
           <div>
             <label style={{ display: 'block', fontSize: 10, fontFamily: 'JetBrains Mono, monospace', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#5a5048', marginBottom: 7 }}>
               Email Address
@@ -102,33 +127,6 @@ export default function Login({ onLogin, onBack }: Props) {
               onFocus={e => { e.target.style.borderColor = 'rgba(201,168,76,0.5)' }}
               onBlur={e => { e.target.style.borderColor = 'rgba(201,168,76,0.2)' }}
             />
-          </div>
-
-          {/* Portal selector — subtle */}
-          <div style={{ display: 'flex', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(201,168,76,0.12)', borderRadius: 2, overflow: 'hidden' }}>
-            {(['manager', 'owner'] as Portal[]).map((p, i) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setPortal(p)}
-                style={{
-                  flex: 1,
-                  padding: '8px 0',
-                  border: 'none',
-                  borderRight: i === 0 ? '1px solid rgba(201,168,76,0.1)' : 'none',
-                  background: portal === p ? 'rgba(201,168,76,0.1)' : 'transparent',
-                  color: portal === p ? '#c9a84c' : '#4a4038',
-                  fontSize: 10,
-                  fontFamily: 'JetBrains Mono, monospace',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.1em',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s',
-                }}
-              >
-                {p === 'manager' ? 'Manager' : 'Owner'}
-              </button>
-            ))}
           </div>
 
           <button
