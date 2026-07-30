@@ -1,8 +1,34 @@
+import { useState, useEffect } from 'react'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
-import { revenueTrendData, briefingFeed, reservations, tables } from '../../data/mockData'
+import { reservationsAPI, tablesAPI } from '../../lib/api'
 
-const vipCount = reservations.filter(r => r.vip && r.status === 'active').length
-const occupied = tables.filter(t => t.status === 'Dining' || t.status === 'Seated').length
+export default function OwnerOverview() {
+  const [reservations, setReservations] = useState<any[]>([])
+  const [tables, setTables] = useState<any[]>([])
+  const [revenue, setRevenue] = useState({ today: 18940, projected: 22400 })
+  const [revenueTrendData, setRevenueTrendData] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    Promise.all([reservationsAPI.getAll(), tablesAPI.getAll()])
+      .then(([resData, tableData]) => {
+        if (resData.success) setReservations(resData.data.filter((r: any) => r.status !== 'CANCELLED'))
+        if (tableData.success) setTables(tableData.data)
+        
+        // Mock revenue trend - replace when backend ready
+        setRevenueTrendData([
+          { date: 'Mon', revenue: 12400 }, { date: 'Tue', revenue: 9800 }, { date: 'Wed', revenue: 14600 },
+          { date: 'Thu', revenue: 16200 }, { date: 'Fri', revenue: 21800 }, { date: 'Sat', revenue: 24500 }, { date: 'Sun', revenue: 18900 }
+        ])
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false))
+  }, [])
+
+  if (loading) return <div style={{ padding: 32, color: '#5a5048' }}>Loading...</div>
+
+  const vipCount = reservations.filter(r => r.vip && (r.status === 'CONFIRMED' || r.status === 'PENDING')).length
+  const occupied = tables.filter(t => t.status === 'Dining' || t.status === 'Seated').length
 
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload?.length) {
@@ -20,7 +46,6 @@ const feedIcons: Record<string, string> = { reservation: '◻', review: '◆', s
 const feedColors: Record<string, string> = { reservation: '#7eb3f0', review: '#c9a84c', service: '#7bc47e' }
 
 export default function OwnerOverview() {
-  const occupancyPct = Math.round((occupied / tables.length) * 100)
 
   return (
     <div style={{ padding: '32px 28px', display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 1200 }}>
