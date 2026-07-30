@@ -1,25 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
-import { revenueTrendData, revenueMonthlyData, heatmapData } from '../../data/mockData'
+import { ownerAPI } from '../../lib/api'
 import KPICard from '../../components/KPICard'
 
 type Range = '1W' | '1M' | '3M'
-
-const rangeData: Record<Range, typeof revenueTrendData> = {
-  '1W': revenueTrendData,
-  '1M': revenueMonthlyData,
-  '3M': [
-    { date: 'May', revenue: 342000 },
-    { date: 'Jun', revenue: 378000 },
-    { date: 'Jul', revenue: 312000 },
-  ],
-}
-
-const resGrowth: Record<Range, number | null> = {
-  '1W': null,
-  '1M': 8.4,
-  '3M': 12.1,
-}
 
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload?.length) {
@@ -43,8 +27,28 @@ function heatColor(value: number) {
 
 export default function Analytics() {
   const [range, setRange] = useState<Range>('1W')
-  const data = rangeData[range]
-  const growth = resGrowth[range]
+  const [data, setData] = useState<any[]>([])
+  const [heatmapData, setHeatmapData] = useState<any[]>([])
+  const [metrics, setMetrics] = useState<any>({})
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    setLoading(true)
+    ownerAPI.getAnalytics(range)
+      .then(response => {
+        if (response.success) {
+          setData(response.data.revenueTrend || [])
+          setHeatmapData(response.data.heatmap || [])
+          setMetrics(response.data.metrics || {})
+        }
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false))
+  }, [range])
+
+  if (loading) return <div style={{ padding: 32, color: '#5a5048' }}>Loading...</div>
+
+  const growth = metrics.reservationGrowth
 
   return (
     <div style={{ padding: 28, maxWidth: 1200 }}>
@@ -59,20 +63,20 @@ export default function Analytics() {
 
       {/* KPIs */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 28 }}>
-        <KPICard label="Revenue" value={range === '1W' ? '£118,200' : range === '1M' ? '£372,000' : '£1,032,000'} sub={range === '1W' ? '+6.2% vs. last week' : '+11.4% vs. prior period'} accent />
+        <KPICard label="Revenue" value={metrics.revenue || '£0'} sub={metrics.revenueSub || 'No data'} accent />
         <div className="glass-card" style={{ padding: 20 }}>
           <div style={{ fontSize: 10, color: '#5a5048', fontFamily: 'JetBrains Mono, monospace', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>Reservation Growth</div>
-          {growth !== null ? (
+          {growth !== null && growth !== undefined ? (
             <>
               <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 28, color: '#7bc47e', lineHeight: 1 }}>+{growth}%</div>
               <div style={{ fontSize: 11, color: '#5a5048', fontFamily: 'JetBrains Mono, monospace', marginTop: 6 }}>vs. prior {range}</div>
             </>
           ) : (
-            <div style={{ fontSize: 12, color: '#4a4038', fontStyle: 'italic', marginTop: 8 }}>Insufficient historical data for 1-week comparison</div>
+            <div style={{ fontSize: 12, color: '#4a4038', fontStyle: 'italic', marginTop: 8 }}>Insufficient historical data for {range} comparison</div>
           )}
         </div>
-        <KPICard label="VIP Mix %" value="38%" sub="of total covers tonight" />
-        <KPICard label="Occupancy %" value="72%" sub="avg across service hours" />
+        <KPICard label="VIP Mix %" value={metrics.vipMix || '0%'} sub={metrics.vipMixSub || 'of total covers'} />
+        <KPICard label="Occupancy %" value={metrics.occupancy || '0%'} sub={metrics.occupancySub || 'avg across service hours'} />
       </div>
 
       {/* Revenue chart */}
