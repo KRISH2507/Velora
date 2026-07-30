@@ -1,11 +1,17 @@
+import { useState, useEffect } from 'react'
 import StatusBadge from '../../components/StatusBadge'
-import { reviews } from '../../data/mockData'
+import { ownerAPI } from '../../lib/api'
 
-const avgRating = reviews.reduce((a, r) => a + r.rating, 0) / reviews.length
-const positive = reviews.filter(r => r.sentiment === 'positive').length
-const neutral = reviews.filter(r => r.sentiment === 'neutral').length
-const negative = reviews.filter(r => r.sentiment === 'negative').length
-const total = reviews.length
+interface Review {
+  id: string
+  guestName: string
+  date: string
+  rating: number
+  comment: string
+  sentiment: string
+  sentimentTheme: string
+}
+
 
 const categories = [
   { name: 'Service Pacing', count: 2 },
@@ -37,6 +43,40 @@ function SentimentBar({ label, count, total, color }: { label: string; count: nu
 }
 
 export default function Satisfaction() {
+  const [reviews, setReviews] = useState<Review[]>([])
+  const [insight, setInsight] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    Promise.all([ownerAPI.getSatisfaction(), ownerAPI.getSatisfactionInsight()])
+      .then(([satData, insightData]) => {
+        if (satData.success && satData.data.reviews) {
+          setReviews(satData.data.reviews)
+        }
+        if (insightData.success && insightData.data.summary) {
+          setInsight(insightData.data.summary)
+        }
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false))
+  }, [])
+
+  if (loading) return <div style={{ padding: 32, color: '#5a5048' }}>Loading...</div>
+
+  const avgRating = reviews.length > 0 ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : 0
+  const positive = reviews.filter(r => r.sentiment === 'positive').length
+  const neutral = reviews.filter(r => r.sentiment === 'neutral').length
+  const negative = reviews.filter(r => r.sentiment === 'negative').length
+  const total = reviews.length
+
+  // Group complaint themes dynamically
+  const themeGroups: Record<string, number> = {}
+  reviews.filter(r => r.sentiment === 'negative' || r.sentiment === 'neutral').forEach(r => {
+    const theme = r.sentimentTheme || 'Other'
+    themeGroups[theme] = (themeGroups[theme] || 0) + 1
+  })
+  const categories = Object.entries(themeGroups).map(([name, count]) => ({ name, count }))
+
   return (
     <div style={{ padding: 28, maxWidth: 1200 }}>
       {/* Top KPIs */}
@@ -67,7 +107,7 @@ export default function Satisfaction() {
           <span style={{ fontSize: 9, color: '#5a5048', fontFamily: 'JetBrains Mono, monospace', padding: '2px 6px', background: 'rgba(201,168,76,0.12)', borderRadius: 2 }}>AI · Gemini RAG</span>
         </div>
         <p style={{ margin: 0, fontSize: 13.5, color: '#c8b898', lineHeight: 1.65, fontStyle: 'italic', fontFamily: 'Playfair Display, serif' }}>
-          "Two of the last six reviews mention service pacing after 21:00, with one flagging a 25-minute wait before table readiness. Given Velora's price point and reputation for anticipatory service, briefing floor staff on proactive communication during peak turnover (20:30–21:30) would address the core complaint before it accretes into a pattern."
+          {insight || 'Insight unavailable — unable to generate summary at this time.'}
         </p>
       </div>
 

@@ -27,9 +27,6 @@ export default function OwnerOverview() {
 
   if (loading) return <div style={{ padding: 32, color: '#5a5048' }}>Loading...</div>
 
-  const vipCount = reservations.filter(r => r.vip && (r.status === 'CONFIRMED' || r.status === 'PENDING')).length
-  const occupied = tables.filter(t => t.status === 'Dining' || t.status === 'Seated').length
-
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload?.length) {
     return (
@@ -45,7 +42,15 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 const feedIcons: Record<string, string> = { reservation: '◻', review: '◆', service: '◉' }
 const feedColors: Record<string, string> = { reservation: '#7eb3f0', review: '#c9a84c', service: '#7bc47e' }
 
-export default function OwnerOverview() {
+const briefingFeed = [
+  { type: 'reservation', time: '18:42', text: 'VIP table 14: confirmed for Lord Ashton' },
+  { type: 'review', time: '17:30', text: 'New 5-star review on Yelp: "Unforgettable"' },
+  { type: 'service', time: '16:15', text: 'Staff briefing completed for tonight' },
+]
+
+  const vipCount = reservations.filter(r => r.vip && (r.status === 'CONFIRMED' || r.status === 'PENDING')).length
+  const occupied = tables.filter(t => t.status === 'Dining' || t.status === 'Seated').length
+  const occupancyPct = tables.length > 0 ? Math.round((occupied / tables.length) * 100) : 0
 
   return (
     <div style={{ padding: '32px 28px', display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 1200 }}>
