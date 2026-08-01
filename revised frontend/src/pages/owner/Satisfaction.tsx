@@ -45,13 +45,31 @@ function SentimentBar({ label, count, total, color }: { label: string; count: nu
 export default function Satisfaction() {
   const [reviews, setReviews] = useState<Review[]>([])
   const [insight, setInsight] = useState('')
+  const [stats, setStats] = useState<any>({})
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     Promise.all([ownerAPI.getSatisfaction(), ownerAPI.getSatisfactionInsight()])
       .then(([satData, insightData]) => {
         if (satData.success && satData.data.reviews) {
-          setReviews(satData.data.reviews)
+          const reviewData = satData.data.reviews.map((r: any) => {
+            // Determine sentiment from rating if not provided
+            let sentiment = 'neutral'
+            if (r.rating >= 4) sentiment = 'positive'
+            else if (r.rating <= 2) sentiment = 'negative'
+            
+            return {
+              id: r.id,
+              guestName: r.guest,
+              date: r.date,
+              rating: r.rating,
+              comment: r.text,
+              sentiment: sentiment,
+              sentimentTheme: r.category || 'General'
+            }
+          })
+          setReviews(reviewData)
+          setStats(satData.data.stats || {})
         }
         if (insightData.success && insightData.data.summary) {
           setInsight(insightData.data.summary)
@@ -63,11 +81,13 @@ export default function Satisfaction() {
 
   if (loading) return <div style={{ padding: 32, color: '#5a5048' }}>Loading...</div>
 
-  const avgRating = reviews.length > 0 ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : 0
+  const avgRating = stats.averageRating ? parseFloat(stats.averageRating) : 0
   const positive = reviews.filter(r => r.sentiment === 'positive').length
   const neutral = reviews.filter(r => r.sentiment === 'neutral').length
   const negative = reviews.filter(r => r.sentiment === 'negative').length
-  const total = reviews.length
+  const total = stats.totalReviews || reviews.length
+  const repeatRate = stats.repeatGuestRate || 0
+  const nps = stats.nps || 0
 
   // Group complaint themes dynamically
   const themeGroups: Record<string, number> = {}
@@ -92,11 +112,11 @@ export default function Satisfaction() {
         </div>
         <div className="glass-card" style={{ padding: 20 }}>
           <div style={{ fontSize: 10, color: '#5a5048', fontFamily: 'JetBrains Mono, monospace', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Repeat Guests %</div>
-          <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 40, color: '#f0ead8', lineHeight: 1 }}>41%</div>
+          <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 40, color: '#f0ead8', lineHeight: 1 }}>{repeatRate}%</div>
         </div>
         <div className="glass-card" style={{ padding: 20 }}>
           <div style={{ fontSize: 10, color: '#5a5048', fontFamily: 'JetBrains Mono, monospace', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>Net Promoter Score</div>
-          <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 40, color: '#7bc47e', lineHeight: 1 }}>+72</div>
+          <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 40, color: nps >= 0 ? '#7bc47e' : '#e07070', lineHeight: 1 }}>{nps >= 0 ? '+' : ''}{nps}</div>
         </div>
       </div>
 

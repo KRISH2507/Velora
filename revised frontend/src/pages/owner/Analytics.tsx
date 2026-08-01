@@ -10,7 +10,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
     return (
       <div style={{ background: '#141414', border: '1px solid rgba(201,168,76,0.25)', borderRadius: 3, padding: '8px 12px' }}>
         <div style={{ fontSize: 10, color: '#6a6050', fontFamily: 'JetBrains Mono, monospace', marginBottom: 2 }}>{label}</div>
-        <div style={{ fontSize: 16, color: '#c9a84c', fontFamily: 'Playfair Display, serif' }}>£{payload[0].value.toLocaleString()}</div>
+        <div style={{ fontSize: 16, color: '#c9a84c', fontFamily: 'Playfair Display, serif' }}>₹{payload[0].value.toLocaleString('en-IN')}</div>
       </div>
     )
   }
@@ -37,9 +37,32 @@ export default function Analytics() {
     ownerAPI.getAnalytics(range)
       .then(response => {
         if (response.success) {
-          setData(response.data.revenueTrend || [])
-          setHeatmapData(response.data.heatmap || [])
-          setMetrics(response.data.metrics || {})
+          const apiData = response.data
+          // Transform chart data to match expected format
+          const chartData = (apiData.monthlyChart || []).map((item: any) => ({
+            date: item.label,
+            revenue: item.value
+          }))
+          setData(chartData)
+          
+          // Transform heatmap data
+          const heatmap = (apiData.heatmap || []).map((item: any) => ({
+            day: item.day,
+            hour: item.hour.toString().padStart(2, '0') + ':00',
+            value: item.pct
+          }))
+          setHeatmapData(heatmap)
+          
+          // Set metrics
+          setMetrics({
+            revenue: apiData.totalRevenue || '₹0',
+            revenueSub: apiData.growthPct !== undefined ? `${apiData.growthPct >= 0 ? '+' : ''}${apiData.growthPct}% vs. prior period` : 'No comparison data',
+            reservationGrowth: apiData.reservationGrowth,
+            vipMix: `${apiData.vipMixPct || 0}%`,
+            vipMixSub: 'of total covers',
+            occupancy: `${apiData.occupancyTrend || 0}%`,
+            occupancySub: 'current floor status'
+          })
         }
       })
       .catch(console.error)
@@ -63,7 +86,7 @@ export default function Analytics() {
 
       {/* KPIs */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 28 }}>
-        <KPICard label="Revenue" value={metrics.revenue || '£0'} sub={metrics.revenueSub || 'No data'} accent />
+        <KPICard label="Revenue" value={metrics.revenue || '₹0'} sub={metrics.revenueSub || 'No data'} accent />
         <div className="glass-card" style={{ padding: 20 }}>
           <div style={{ fontSize: 10, color: '#5a5048', fontFamily: 'JetBrains Mono, monospace', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>Reservation Growth</div>
           {growth !== null && growth !== undefined ? (
@@ -92,7 +115,7 @@ export default function Analytics() {
               </linearGradient>
             </defs>
             <XAxis dataKey="date" tick={{ fill: '#6a6050', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fill: '#6a6050', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }} axisLine={false} tickLine={false} tickFormatter={v => `£${(v/1000).toFixed(0)}k`} />
+            <YAxis tick={{ fill: '#6a6050', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }} axisLine={false} tickLine={false} tickFormatter={v => `₹${(v/1000).toFixed(0)}k`} />
             <Tooltip content={<CustomTooltip />} cursor={{ stroke: 'rgba(201,168,76,0.15)', strokeWidth: 1 }} />
             <Area type="monotone" dataKey="revenue" stroke="#c9a84c" strokeWidth={1.5} fill="url(#analyticsGrad)" dot={false} activeDot={{ r: 4, fill: '#c9a84c', stroke: '#0b0b0b', strokeWidth: 2 }} />
           </AreaChart>
