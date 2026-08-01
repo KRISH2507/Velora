@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react'
-import KPICard from '../../components/KPICard'
 import StatusBadge from '../../components/StatusBadge'
 import { ownerAPI } from '../../lib/api'
 
@@ -7,23 +6,17 @@ interface StaffMember {
   id: string
   name: string
   role: string
-  section: string
+  section: string | null
   hourlyRate: number
-  weeklyHours: number
-  estimatedPayroll: number
-  shifts?: Array<{ status: string }>
-}
-
-const onShiftHours = (start: string, end: string) => {
-  const [sh] = start.split(':').map(Number)
-  const [eh] = end.split(':').map(Number)
-  const endH = eh < sh ? eh + 24 : eh
-  return endH - sh
+  hoursThisWeek: number
+  Shift?: Array<{ status: string }>
+  currentShift?: { status: string }
 }
 
 export default function OwnerStaff() {
   const [staff, setStaff] = useState<StaffMember[]>([])
   const [metrics, setMetrics] = useState<any>({})
+  const [action, setAction] = useState<string>('')
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -31,7 +24,14 @@ export default function OwnerStaff() {
       .then(response => {
         if (response.success) {
           setStaff(response.data.staff || [])
-          setMetrics(response.data.metrics || {})
+          setAction(response.data.action || '')
+          // Map backend response to expected metrics format
+          setMetrics({
+            weeklyPayroll: `₹${Math.round(response.data.weeklyPayroll || 0).toLocaleString('en-IN')}`,
+            shiftCompletion: `${response.data.shiftCompletionRate || 0}%`,
+            laborRevRatio: `${response.data.laborToRevenueRatio || 0}%`,
+            payrollStatus: response.data.weeklyPayroll > 28000 ? 'Above projections' : 'In line with projections'
+          })
         }
       })
       .catch(console.error)
@@ -56,7 +56,7 @@ export default function OwnerStaff() {
       <div style={{ padding: '13px 18px', background: '#0f0f0f', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 2, marginBottom: 24, display: 'flex', alignItems: 'flex-start', gap: 10 }}>
         <span style={{ color: '#5a8a6a', fontSize: 13, flexShrink: 0, marginTop: 1 }}>→</span>
         <span style={{ fontSize: 12.5, color: '#6a7a6a', lineHeight: 1.55 }}>
-          Shift completion below target — review tardiness on Fri/Sat closes.
+          {action || 'Labor metrics optimal for current volume.'}
         </span>
       </div>
 
@@ -67,7 +67,7 @@ export default function OwnerStaff() {
             <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="0.6"><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>
           </div>
           <div style={{ fontSize: 9.5, fontFamily: 'JetBrains Mono, monospace', textTransform: 'uppercase', letterSpacing: '0.12em', color: '#4a4038', marginBottom: 6 }}>Weekly Payroll</div>
-          <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 32, color: '#f0ead8', lineHeight: 1 }}>{metrics.weeklyPayroll || '£0'}</div>
+          <div style={{ fontFamily: 'Playfair Display, serif', fontSize: 32, color: '#f0ead8', lineHeight: 1 }}>{metrics.weeklyPayroll || '₹0'}</div>
           <div style={{ fontSize: 11, color: '#4a9e4d', marginTop: 6 }}>{metrics.payrollStatus || 'In line with projections'}</div>
         </div>
 
@@ -103,20 +103,22 @@ export default function OwnerStaff() {
           </thead>
           <tbody>
             {staff.map((s, i) => {
-              const shift = s.shifts && s.shifts.length > 0 ? s.shifts[0] : null
+              const shift = s.currentShift || (s.Shift && s.Shift.length > 0 ? s.Shift[0] : null)
+              const weeklyHours = s.hoursThisWeek || 0
+              const estimatedPayroll = weeklyHours * s.hourlyRate
               return (
                 <tr key={s.id} style={{ borderBottom: i < staff.length - 1 ? '1px solid rgba(255,255,255,0.03)' : 'none' }}>
                   <td style={{ padding: '13px 16px', fontSize: 13, color: '#d0c0a0' }}>
                     {s.name.split(' ')[0]} {s.name.split(' ').slice(-1)[0][0]}.
                   </td>
                   <td style={{ padding: '13px 16px', fontSize: 11, color: '#8a7840', fontFamily: 'JetBrains Mono, monospace', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>{s.role}</td>
-                  <td style={{ padding: '13px 16px', fontSize: 12, color: '#5a5048' }}>{s.section}</td>
+                  <td style={{ padding: '13px 16px', fontSize: 12, color: '#5a5048' }}>{s.section || '—'}</td>
                   <td style={{ padding: '13px 16px' }}>
                     {shift ? <StatusBadge type="shift" value={shift.status} small /> : <span style={{ fontSize: 11, color: '#3a3028' }}>—</span>}
                   </td>
-                  <td style={{ padding: '13px 16px', color: '#7a6a50', fontSize: 12, fontFamily: 'JetBrains Mono, monospace' }}>{s.weeklyHours.toFixed(0)}h</td>
-                  <td style={{ padding: '13px 16px', color: '#5a5048', fontSize: 12, fontFamily: 'JetBrains Mono, monospace' }}>£{s.hourlyRate}</td>
-                  <td style={{ padding: '13px 16px', color: '#c9a84c', fontSize: 12, fontFamily: 'JetBrains Mono, monospace', fontWeight: 600 }}>£{s.estimatedPayroll.toLocaleString('en-GB', { maximumFractionDigits: 0 })}</td>
+                  <td style={{ padding: '13px 16px', color: '#7a6a50', fontSize: 12, fontFamily: 'JetBrains Mono, monospace' }}>{weeklyHours.toFixed(0)}h</td>
+                  <td style={{ padding: '13px 16px', color: '#5a5048', fontSize: 12, fontFamily: 'JetBrains Mono, monospace' }}>₹{s.hourlyRate}</td>
+                  <td style={{ padding: '13px 16px', color: '#c9a84c', fontSize: 12, fontFamily: 'JetBrains Mono, monospace', fontWeight: 600 }}>₹{estimatedPayroll.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</td>
                 </tr>
               )
             })}
