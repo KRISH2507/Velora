@@ -1,0 +1,10 @@
+{
+  "description": "Streamline fine-dining operations with a dual portal management system for owners and managers, enhancing reservations, staff coordination, and analytics.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
