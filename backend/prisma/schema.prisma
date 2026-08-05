@@ -13,6 +13,15 @@ enum ReservationStatus {
   SEATED
   COMPLETED
   CANCELLED
+  NO_SHOW
+}
+
+enum ReservationSource {
+  WEB
+  MOBILE
+  PHONE
+  WALK_IN
+  MANAGER
 }
 
 enum TableStatus {
@@ -24,7 +33,7 @@ enum TableStatus {
   DESSERT
   COMPLETED
   CLEANING
-  DELAYED_SERVICE
+  OUT_OF_SERVICE
 }
 
 enum ServiceEventType {
@@ -51,7 +60,10 @@ enum StaffRole {
 
 enum ShiftStatus {
   SCHEDULED
-  ON_SHIFT
+  CHECKED_IN
+  WORKING
+  ON_BREAK
+  CHECKED_OUT
   COMPLETED
   ABSENT
   LATE
@@ -74,23 +86,26 @@ model Table {
 }
 
 model Reservation {
-  id               String            @id @default(uuid())
-  guest_name       String
-  guest_phone      String?
-  guest_email      String?
-  guest_count      Int
-  reservation_time DateTime
-  table_id         String
-  table            Table?            @relation(fields: [table_id], references: [id])
-  status           ReservationStatus @default(PENDING)
-  special_request  String?
-  vip              Boolean           @default(false)
-  customerId       String?
-  customer         User?             @relation(fields: [customerId], references: [id])
-  created_at       DateTime          @default(now())
-  updated_at       DateTime          @updatedAt
-  ServiceEvent     ServiceEvent[]
-  Review           Review[]
+  id                String             @id @default(uuid())
+  guest_name        String
+  guest_phone       String?
+  guest_email       String?
+  guest_count       Int
+  reservation_time  DateTime
+  table_id          String
+  table             Table?             @relation(fields: [table_id], references: [id])
+  status            ReservationStatus  @default(PENDING)
+  special_request   String?
+  managerNotes      String?
+  vip               Boolean            @default(false)
+  reservationSource ReservationSource  @default(MANAGER)
+  arrivalTime       DateTime?
+  customerId        String?
+  customer          User?              @relation(fields: [customerId], references: [id])
+  created_at        DateTime           @default(now())
+  updated_at        DateTime           @updatedAt
+  ServiceEvent      ServiceEvent[]
+  Review            Review[]
 
   @@map("reservations")
 }

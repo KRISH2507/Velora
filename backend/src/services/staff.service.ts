@@ -18,7 +18,7 @@ export async function getAllStaff() {
   return staff.map((s) => ({
     ...s,
     hoursThisWeek: computeHours(s.Shift),
-    currentShift: s.Shift.find((sh) => sh.status === 'ON_SHIFT'),
+    currentShift: s.Shift.find((sh) => sh.status === 'WORKING' || sh.status === 'CHECKED_IN'),
     statusLabel: deriveStatus(s),
   }));
 }
@@ -98,7 +98,7 @@ export async function updateShiftStatus(id: string, status: ShiftStatus) {
 }
 
 export async function checkInShift(shiftId: string) {
-  return updateShiftStatus(shiftId, 'ON_SHIFT');
+  return updateShiftStatus(shiftId, 'CHECKED_IN');
 }
 
 function startOfWeek() {
@@ -126,7 +126,8 @@ function deriveStatus(s: {
   Shift: { status: ShiftStatus }[];
 }) {
   if (!s.active) return 'Off';
-  if (s.Shift.some((sh) => sh.status === 'ON_SHIFT')) return 'On Shift';
+  if (s.Shift.some((sh) => sh.status === 'WORKING' || sh.status === 'CHECKED_IN')) return 'On Shift';
+  if (s.Shift.some((sh) => sh.status === 'ON_BREAK')) return 'On Break';
   if (s.Shift.some((sh) => sh.status === 'LATE')) return 'Late';
   if (s.Shift.some((sh) => sh.status === 'SCHEDULED')) return 'Scheduled';
   return 'Off';

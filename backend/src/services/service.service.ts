@@ -40,13 +40,13 @@ export const updateTableDiningStatus = async (tableId: string, status: TableStat
     }
   });
 
-  // Example of delay detection (mock simple paced logic)
-  if (status === 'DELAYED_SERVICE') {
+  // Service event for OUT_OF_SERVICE status
+  if (status === 'OUT_OF_SERVICE') {
     await prisma.serviceEvent.create({
       data: {
         table_id: tableId,
         type: 'ALERT',
-        message: `Table ${table.tableNumber} is experiencing delayed service`
+        message: `Table ${table.tableNumber} is now out of service`
       }
     });
   }
