@@ -12,13 +12,6 @@ interface Review {
   sentimentTheme: string
 }
 
-
-const categories = [
-  { name: 'Service Pacing', count: 2 },
-  { name: 'Wait Times', count: 1 },
-  { name: 'Food Quality', count: 0 },
-]
-
 function Stars({ rating, size = 14 }: { rating: number; size?: number }) {
   return (
     <span style={{ color: '#c9a84c', fontSize: size }}>
