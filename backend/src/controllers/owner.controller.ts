@@ -55,10 +55,30 @@ export const revokeManagerInvite = asyncHandler(async (req: AuthRequest, res: Re
 export const getManagers = asyncHandler(async (_req: AuthRequest, res: Response) => {
   const managers = await prisma.user.findMany({
     where: { role: 'MANAGER' },
-    select: { id: true, name: true, email: true, createdAt: true },
+    select: { id: true, name: true, email: true, isActive: true, createdAt: true },
     orderBy: { createdAt: 'desc' },
   });
   res.status(200).json(new ApiResponse(200, managers, 'Managers retrieved'));
+});
+
+export const deactivateManager = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const id = req.params.id as string;
+  
+  const manager = await prisma.user.findUnique({ where: { id } });
+  if (!manager) {
+    return res.status(404).json(new ApiResponse(404, null, 'Manager not found'));
+  }
+  
+  if (manager.role !== 'MANAGER') {
+    return res.status(400).json(new ApiResponse(400, null, 'User is not a manager'));
+  }
+  
+  await prisma.user.update({
+    where: { id },
+    data: { isActive: false },
+  });
+  
+  res.status(200).json(new ApiResponse(200, null, 'Manager deactivated successfully'));
 });
 
 export const getOverview = asyncHandler(async (_req: AuthRequest, res: Response) => {

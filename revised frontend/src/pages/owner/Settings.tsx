@@ -5,6 +5,7 @@ interface Manager {
   id: string
   name: string
   email: string
+  isActive: boolean
   createdAt: string
 }
 
@@ -65,6 +66,17 @@ export default function Settings() {
   const revokeInvite = (id: string) => {
     ownerAPI.deleteManagerInvite(id)
       .then(() => setInvites(prev => prev.filter(i => i.id !== id)))
+      .catch(err => alert(err.message))
+  }
+
+  const deactivateManager = (id: string, name: string) => {
+    if (!confirm(`Are you sure you want to deactivate ${name}? They will no longer be able to log in.`)) {
+      return
+    }
+    ownerAPI.deactivateManager(id)
+      .then(() => {
+        setManagers(prev => prev.map(m => m.id === id ? { ...m, isActive: false } : m))
+      })
       .catch(err => alert(err.message))
   }
 
@@ -179,7 +191,7 @@ export default function Settings() {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid rgba(201,168,76,0.1)' }}>
-                {['Name', 'Email', 'Joined'].map(h => (
+                {['Name', 'Email', 'Status', 'Joined', 'Action'].map(h => (
                   <th key={h} style={{ padding: '12px 16px', textAlign: 'left', fontSize: 10, fontFamily: 'JetBrains Mono, monospace', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#5a5048', fontWeight: 500 }}>{h}</th>
                 ))}
               </tr>
@@ -189,7 +201,40 @@ export default function Settings() {
                 <tr key={m.id} style={{ borderBottom: i < managers.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}>
                   <td style={{ padding: '12px 16px', fontSize: 13, color: '#f0ead8', fontWeight: 500 }}>{m.name}</td>
                   <td style={{ padding: '12px 16px', fontSize: 12, color: '#8a7a6a' }}>{m.email}</td>
+                  <td style={{ padding: '12px 16px' }}>
+                    <span style={{ 
+                      fontSize: 10, 
+                      fontFamily: 'JetBrains Mono, monospace', 
+                      padding: '3px 8px', 
+                      borderRadius: 2,
+                      background: m.isActive ? 'rgba(123,196,126,0.1)' : 'rgba(224,112,112,0.1)',
+                      border: `1px solid ${m.isActive ? 'rgba(123,196,126,0.25)' : 'rgba(224,112,112,0.25)'}`,
+                      color: m.isActive ? '#7bc47e' : '#e07070',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.05em'
+                    }}>
+                      {m.isActive ? 'Active' : 'Deactivated'}
+                    </span>
+                  </td>
                   <td style={{ padding: '12px 16px', fontSize: 11, color: '#5a5048', fontFamily: 'JetBrains Mono, monospace' }}>{new Date(m.createdAt).toISOString().split('T')[0]}</td>
+                  <td style={{ padding: '12px 16px' }}>
+                    <button 
+                      onClick={() => deactivateManager(m.id, m.name)} 
+                      disabled={!m.isActive}
+                      style={{ 
+                        padding: '4px 12px', 
+                        background: 'rgba(224,112,112,0.1)', 
+                        border: '1px solid rgba(224,112,112,0.25)', 
+                        borderRadius: 2, 
+                        color: '#e07070', 
+                        fontSize: 11, 
+                        cursor: m.isActive ? 'pointer' : 'not-allowed', 
+                        opacity: m.isActive ? 1 : 0.4 
+                      }}
+                    >
+                      {m.isActive ? 'Deactivate' : 'Deactivated'}
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

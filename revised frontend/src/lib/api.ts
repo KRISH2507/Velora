@@ -47,7 +47,15 @@ async function apiFetch(endpoint: string, options: RequestInit = {}): Promise<an
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({ message: 'Request failed' }));
-    throw new Error(error.message || `HTTP ${response.status}`);
+    // Include validation errors in the error message
+    let errorMessage = error.message || `HTTP ${response.status}`;
+    if (error.errors && error.errors.length > 0) {
+      const validationErrors = error.errors.map((e: any) => 
+        `${e.path?.join('.') || 'Field'}: ${e.message}`
+      ).join(', ');
+      errorMessage = `${errorMessage} - ${validationErrors}`;
+    }
+    throw new Error(errorMessage);
   }
 
   return response.json();
@@ -106,7 +114,32 @@ export const serviceAPI = {
 
 // Staff APIs
 export const staffAPI = {
-  getAll: () => apiFetch('/staff'),
+  getAll: () => apiFetch('/staff/all'),
+  getAllShifts: () => apiFetch('/staff'),
+  getHours: (staffId: string) => apiFetch(`/staff/${staffId}/hours`),
+  create: (data: any) =>
+    apiFetch('/staff', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  update: (id: string, data: any) =>
+    apiFetch(`/staff/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  delete: (id: string) =>
+    apiFetch(`/staff/${id}`, {
+      method: 'DELETE',
+    }),
+  createShift: (data: any) =>
+    apiFetch('/staff/shifts', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  toggleShift: (shiftId: string) =>
+    apiFetch(`/staff/shifts/${shiftId}/toggle`, {
+      method: 'POST',
+    }),
   checkIn: (shiftId: string) =>
     apiFetch(`/staff/shifts/${shiftId}/check-in`, {
       method: 'POST',
@@ -143,6 +176,10 @@ export const ownerAPI = {
     apiFetch(`/owner/manager-invites/${id}`, {
       method: 'DELETE',
     }),
+  deactivateManager: (id: string) =>
+    apiFetch(`/owner/managers/${id}/deactivate`, {
+      method: 'PATCH',
+    }),
   updateProfile: (data: any) =>
     apiFetch('/auth/profile', {
       method: 'PATCH',
@@ -153,4 +190,9 @@ export const ownerAPI = {
       method: 'PATCH',
       body: JSON.stringify({ currentPassword, newPassword }),
     }),
+};
+
+// Alerts APIs
+export const alertsAPI = {
+  getOperational: () => apiFetch('/alerts'),
 };

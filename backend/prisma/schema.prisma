@@ -114,6 +114,7 @@ model User {
   email         String        @unique
   password      String
   role          Role
+  isActive      Boolean       @default(true)
   otpCode       String?
   otpExpiresAt  DateTime?
   otpAttempts   Int           @default(0)

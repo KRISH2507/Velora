@@ -4,6 +4,7 @@ import {
   getManagerInvites,
   revokeManagerInvite,
   getManagers,
+  deactivateManager,
   getOverview,
   getSatisfaction,
   getSatisfactionInsight,
@@ -21,6 +22,7 @@ router.post('/create-manager-invite', createManagerInvite);
 router.get('/manager-invites', getManagerInvites);
 router.delete('/manager-invites/:id', revokeManagerInvite);
 router.get('/managers', getManagers);
+router.patch('/managers/:id/deactivate', deactivateManager);
 router.get('/overview', getOverview);
 router.get('/satisfaction/insight', getSatisfactionInsight);
 router.get('/satisfaction', getSatisfaction);

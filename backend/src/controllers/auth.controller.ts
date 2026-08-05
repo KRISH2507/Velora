@@ -14,6 +14,10 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
     return res.status(401).json(new ApiResponse(401, null, 'Invalid credentials'));
   }
 
+  if (!user.isActive) {
+    return res.status(403).json(new ApiResponse(403, null, 'Account has been deactivated'));
+  }
+
   const isMatch = await bcrypt.compare(password, user.password);
   if (!isMatch) {
     return res.status(401).json(new ApiResponse(401, null, 'Invalid credentials'));
@@ -185,6 +189,10 @@ export const loginCustomer = asyncHandler(async (req: Request, res: Response) =>
 
   if (user.role !== 'CUSTOMER') {
     return res.status(403).json(new ApiResponse(403, null, 'Customer access required'));
+  }
+
+  if (!user.isActive) {
+    return res.status(403).json(new ApiResponse(403, null, 'Account has been deactivated'));
   }
 
   const isMatch = await bcrypt.compare(password, user.password);
