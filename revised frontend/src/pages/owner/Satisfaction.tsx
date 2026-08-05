@@ -10,6 +10,8 @@ interface Review {
   comment: string
   sentiment: string
   sentimentTheme: string
+  reservationId?: string | null
+  reservationDate?: string | null
 }
 
 function Stars({ rating, size = 14 }: { rating: number; size?: number }) {
@@ -58,7 +60,9 @@ export default function Satisfaction() {
               rating: r.rating,
               comment: r.text,
               sentiment: sentiment,
-              sentimentTheme: r.category || 'General'
+              sentimentTheme: r.category || 'General',
+              reservationId: r.reservationId || null,
+              reservationDate: r.reservationDate || null
             }
           })
           setReviews(reviewData)
@@ -144,7 +148,14 @@ export default function Satisfaction() {
                 </div>
               </div>
               <p style={{ margin: 0, fontSize: 12.5, color: '#8a7a6a', lineHeight: 1.6, fontStyle: 'italic' }}>"{r.comment}"</p>
-              <div style={{ marginTop: 6, fontSize: 10, color: '#4a4038', fontFamily: 'JetBrains Mono, monospace' }}>Theme: {r.sentimentTheme}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 6 }}>
+                <div style={{ fontSize: 10, color: '#4a4038', fontFamily: 'JetBrains Mono, monospace' }}>Theme: {r.sentimentTheme}</div>
+                {r.reservationId && r.reservationDate && (
+                  <div style={{ fontSize: 10, color: '#5a5048', fontFamily: 'JetBrains Mono, monospace', padding: '2px 6px', background: 'rgba(201,168,76,0.08)', borderRadius: 2 }}>
+                    Reservation: {r.reservationDate}
+                  </div>
+                )}
+              </div>
             </div>
           ))}
         </div>

@@ -190,7 +190,18 @@ export async function getOwnerSatisfaction() {
   const twoMonthsAgo = daysAgo(60);
 
   const [reviews, reservations] = await Promise.all([
-    prisma.review.findMany({ orderBy: { created_at: 'desc' } }),
+    prisma.review.findMany({ 
+      orderBy: { created_at: 'desc' },
+      include: {
+        reservation: {
+          select: {
+            id: true,
+            guest_name: true,
+            reservation_time: true,
+          },
+        },
+      },
+    }),
     prisma.reservation.findMany({
       where: { reservation_time: { gte: twoMonthsAgo } },
     }),
@@ -261,6 +272,13 @@ export async function getOwnerSatisfaction() {
       platform: r.platform,
       response: r.responded,
       category: r.category,
+      reservationId: r.reservationId,
+      reservationDate: r.reservation?.reservation_time
+        ? r.reservation.reservation_time.toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+          })
+        : null,
     })),
     sentimentScores,
     complaintCategories,
